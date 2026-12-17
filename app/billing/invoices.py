@@ -37,8 +37,8 @@ def find_account(account_id: str) -> Optional[Dict[str, Any]]:
 def build_invoice(account: Dict[str, Any], usage: Dict[str, Any]) -> Dict[str, Any]:
     """Assemble one invoice.
 
-    Charges are carried at full precision and rounded once, at the total: the
-    invoice is a single amount owed, not a stack of separately rounded lines.
+    Every charge line is rounded to cents as it is produced; the total is the
+    sum of the rounded lines.
     """
     period = usage["period"]
     usage_mb = int(usage["usage_mb"])
@@ -52,7 +52,7 @@ def build_invoice(account: Dict[str, Any], usage: Dict[str, Any]) -> Dict[str, A
         period,
     )
     line_discount = multi_line_discount(plan_charge, int(account.get("line_count", 1) or 1))
-    recurring = plan_charge - line_discount
+    recurring = money(plan_charge - line_discount)
     overage_charges = rate_overage(usage_mb, included_gb)
     credit = suspension_credit(
         plan_fee,
@@ -67,12 +67,12 @@ def build_invoice(account: Dict[str, Any], usage: Dict[str, Any]) -> Dict[str, A
     )
     fee = late_fee(Decimal(str(account.get("prior_balance", 0) or 0)), account.get("prior_due_date"), period)
 
-    subtotal = max(recurring + overage_charges + fee - credit - promo, Decimal("0"))
+    subtotal = money(max(recurring + overage_charges + fee - credit - promo, Decimal("0")))
     rates = rates_for_province(account.get("province", ""))
     loyalty = loyalty_discount(subtotal, account["loyalty_discount_pct"])
     federal = federal_tax(subtotal, rates)
     provincial = provincial_tax(subtotal, loyalty, rates)
-    total = subtotal - loyalty + federal + provincial
+    total = money(subtotal - loyalty + federal + provincial)
 
     return {
         "account_id": account["account_id"],

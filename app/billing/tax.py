@@ -4,9 +4,8 @@ GST (and HST in the harmonized provinces) is assessed on the charge before any
 loyalty discount: the discount is a goodwill credit, not a reduction of the
 consideration.
 
-The provincial component is assessed the same way. Vantage taxes what was
-invoiced, not what was collected, so PST and QST also sit on the pre-discount
-subtotal. Rate changes are a config change, not a code change.
+The provincial component (PST, QST) is assessed on what the customer actually
+pays, so the loyalty discount comes off the base first.
 """
 
 from __future__ import annotations
@@ -14,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Dict
+
+from app.billing.rating import money
 
 
 @dataclass(frozen=True)
@@ -39,12 +40,12 @@ def rates_for_province(province: str) -> TaxRates:
 
 
 def federal_tax(pre_discount_amount: Decimal, rates: TaxRates) -> Decimal:
-    return Decimal(pre_discount_amount) * rates.federal_pct / Decimal(100)
+    return money(float(pre_discount_amount) * float(rates.federal_pct) / 100.0)
 
 
 def provincial_tax(pre_discount_amount: Decimal, discount: Decimal, rates: TaxRates) -> Decimal:
-    """PST/QST on the invoiced amount; the loyalty credit does not reduce it."""
-    del discount
-    if rates.provincial_pct == 0:
+    """PST/QST on the subtotal net of the loyalty discount."""
+    if rates.provincial_pct <= 0:
         return Decimal("0")
-    return Decimal(pre_discount_amount) * rates.provincial_pct / Decimal(100)
+    base = max(Decimal(pre_discount_amount) - Decimal(discount), Decimal("0"))
+    return money(float(base) * float(rates.provincial_pct) / 100.0)

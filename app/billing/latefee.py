@@ -10,6 +10,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
+from app.billing.rating import money
+
 GRACE_DAYS = 10
 LATE_FEE_PCT = Decimal("1.5")
 
@@ -32,4 +34,4 @@ def late_fee(prior_balance: Decimal, due_date: Optional[str], period: str) -> De
     balance = Decimal(prior_balance)
     if balance <= 0 or days_past_due(due_date, period) <= GRACE_DAYS:
         return Decimal("0")
-    return balance * LATE_FEE_PCT / Decimal(100)
+    return money(float(balance) * float(LATE_FEE_PCT) / 100.0)

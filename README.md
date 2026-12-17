@@ -56,21 +56,26 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
 
 ### `app/billing`
 
-- `rating.py` — usage is billed to the exact MB at $0.012/MB overage. No
-  gigabyte rounding.
-- `proration.py` — mid-cycle plan changes split on actual calendar days.
-- `promo.py` — promo credits stay live for 30 days from issue.
-- `suspension.py` — suspended days are credited back at the daily rate.
+- `rating.py` — usage is rated in whole gigabytes, partial gigabytes round up,
+  at $10/GB over the plan allowance.
+- `proration.py` — mid-cycle plan changes split on a fixed 30-day billing
+  month.
+- `promo.py` — promo credits expire at the end of the billing cycle they
+  were issued in.
+- `suspension.py` — a suspended line is billed the full month; no credit.
 - `lines.py` — 3-9 lines 5% off recurring, 10 or more 10%.
 - `latefee.py` — 10 days grace after the due date, then 1.5% of the balance.
-- `tax.py` — GST/HST/PST/QST, all assessed on the pre-discount subtotal.
-- `discounts.py` — the loyalty credit comes off the subtotal and does not change
-  the tax base.
+- `tax.py` — GST/HST on the pre-discount subtotal; PST/QST on the subtotal net
+  of the loyalty discount.
+- `discounts.py` — the loyalty credit comes off the subtotal and reduces the
+  provincial (PST/QST) tax base only.
 - `invoices.py` — invoice construction, plus `unlinked_usage()` for usage that
   was mediated without a billing account.
 
-Charges are carried as `Decimal` at full precision and rounded once, at the
-invoice total. Provinces billed: BC, AB, ON, QC.
+Every charge line is rounded to cents as it is produced and the invoice total
+is the sum of the rounded lines. Lines are rounded in binary double, as the
+Meridian register does, so the two systems agree to the cent (see
+`rating.money`). Provinces billed: BC, AB, ON, QC.
 
 Endpoints: `GET /billing/invoices`, `GET /billing/usage-summary`. The invoice
 register page is `GET /dashboard/billing` (filter by `period`, `account_id` or

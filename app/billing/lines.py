@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from app.billing.rating import money
+
 
 def multi_line_pct(line_count: int) -> Decimal:
     if line_count >= 10:
@@ -18,4 +20,4 @@ def multi_line_pct(line_count: int) -> Decimal:
 
 
 def multi_line_discount(recurring_charge: Decimal, line_count: int) -> Decimal:
-    return Decimal(recurring_charge) * multi_line_pct(int(line_count)) / Decimal(100)
+    return money(float(recurring_charge) * float(multi_line_pct(int(line_count))) / 100.0)
