@@ -11,20 +11,33 @@ from app.billing.suspension import suspended_days, suspension_credit
 from app.billing.tax import federal_tax, provincial_tax, rates_for_province
 
 
-def test_proration_uses_actual_calendar_days():
-    # 30 days on the old plan, 1 on the new, in a 31 day month.
-    charge = prorated_plan_charge(Decimal("310"), Decimal("620"), 31, "2026-07")
-    assert charge == Decimal("620") / 31 * 30 + Decimal("310") / 31
+def test_proration_splits_a_thirty_day_month():
+    # 15 days on the old plan, 15 on the new.
+    assert prorated_plan_charge(Decimal("300"), Decimal("600"), 16, "2026-07") == Decimal("450.00")
 
 
 def test_proration_of_a_full_month_is_the_plan_fee():
     assert prorated_plan_charge(Decimal("640"), Decimal("0"), 0, "2026-07") == Decimal("640")
 
 
-def test_february_days_cost_more_than_july_days():
-    february = prorated_plan_charge(Decimal("280"), Decimal("560"), 15, "2026-02")
-    july = prorated_plan_charge(Decimal("280"), Decimal("560"), 15, "2026-07")
-    assert february > july
+def test_july_and_february_prorate_alike():
+    february = prorated_plan_charge(Decimal("300"), Decimal("600"), 16, "2026-02")
+    july = prorated_plan_charge(Decimal("300"), Decimal("600"), 16, "2026-07")
+    assert february == july == Decimal("450.00")
+
+
+def test_proration_rounds_each_part_to_cents():
+    # 200/30 * 1 = 6.67 and 100/30 * 29 = 96.67; unrounded the sum is 103.33.
+    assert prorated_plan_charge(Decimal("100"), Decimal("200"), 2, "2026-07") == Decimal("103.34")
+
+
+def test_change_on_day_31_charges_only_the_previous_plan():
+    assert prorated_plan_charge(Decimal("310"), Decimal("620"), 31, "2026-07") == Decimal("620.00")
+
+
+def test_proration_half_cent_rounds_up():
+    # 380.05/30 * 27 is 342.045.
+    assert prorated_plan_charge(Decimal("380.05"), Decimal("0"), 4, "2026-07") == Decimal("342.05")
 
 
 @pytest.mark.parametrize("issued_on", ["2026-07-01", "2026-07-15", "2026-07-31"])
