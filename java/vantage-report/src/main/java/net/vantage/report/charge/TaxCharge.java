@@ -24,8 +24,8 @@ public final class TaxCharge extends Charge {
     private final BigDecimal taxableBase;
 
     public TaxCharge(Kind kind, BigDecimal taxableBase, BigDecimal amount) {
-        super(kind.name(), amount);
-        this.kind = kind;
+        super("TAX", amount);
+        this.kind = Objects.requireNonNull(kind, "kind");
         this.taxableBase = Objects.requireNonNull(taxableBase, "taxableBase");
     }
 

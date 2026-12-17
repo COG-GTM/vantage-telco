@@ -80,10 +80,10 @@ public class JulyBillingParityTest {
                 List<TaxCharge> taxes = charges.stream().filter(TaxCharge.class::isInstance)
                         .map(TaxCharge.class::cast).collect(Collectors.toList());
                 assertEquals(id + " tax line count", fields[16].isEmpty() ? 1 : 2, taxes.size());
-                assertEquals(id + " federal tax label", fields[14], taxes.get(0).getCode());
+                assertEquals(id + " federal tax label", fields[14], taxes.get(0).getKind().name());
                 assertMoney(id, "federal tax", fields[15], taxes.get(0).getAmount());
                 if (!fields[16].isEmpty()) {
-                    assertEquals(id + " provincial tax label", fields[16], taxes.get(1).getCode());
+                    assertEquals(id + " provincial tax label", fields[16], taxes.get(1).getKind().name());
                 }
                 assertMoney(id, "provincial tax", fields[17], taxes.size() == 2 ? taxes.get(1).getAmount() : BigDecimal.ZERO);
                 assertMoney(id, "invoice total", fields[18], invoice.total());

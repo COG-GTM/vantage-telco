@@ -77,8 +77,17 @@ public class ReportRendererTest {
 
         String[] lines = csv.split("\n");
         assertEquals(invoice.getCharges().size() + 1, lines.length);
-        assertEquals("account_id,period,category,code,amount", lines[0]);
+        assertEquals("account_id,period,category,code,amount,label", lines[0]);
         assertTrue(lines[1].startsWith("VANTAGE-BILL-70013,2026-07,RECURRING,PLAN-FEE,"));
+        assertTrue(lines[1].endsWith(","));
+    }
+
+    @Test
+    public void csvUsesLegacyTaxCodeAndSeparateJurisdictionLabels() {
+        Invoice invoice = engine.buildInvoice("VANTAGE-BILL-88213", "2026-07", 7472103L);
+        String csv = renderer.renderCsv(Collections.singletonList(invoice));
+        assertTrue(csv.contains("\nVANTAGE-BILL-88213,2026-07,TAX,TAX,1329.40,GST\n"));
+        assertTrue(csv.contains("\nVANTAGE-BILL-88213,2026-07,TAX,TAX,1786.71,PST\n"));
     }
 
     @Test
