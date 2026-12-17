@@ -63,9 +63,10 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
 - `suspension.py` — suspended days are credited back at the daily rate.
 - `lines.py` — 3-9 lines 5% off recurring, 10 or more 10%.
 - `latefee.py` — 10 days grace after the due date, then 1.5% of the balance.
-- `tax.py` — GST/HST/PST/QST, all assessed on the pre-discount subtotal.
-- `discounts.py` — the loyalty credit comes off the subtotal and does not change
-  the tax base.
+- `tax.py` — GST/HST on the pre-discount subtotal; PST/QST on the subtotal net
+  of the loyalty discount.
+- `discounts.py` — the loyalty credit comes off the subtotal and reduces the
+  provincial (PST/QST) tax base only.
 - `invoices.py` — invoice construction, plus `unlinked_usage()` for usage that
   was mediated without a billing account.
 

@@ -66,10 +66,10 @@ def test_harmonized_province_has_no_separate_provincial_line():
     assert provincial_tax(Decimal("100"), Decimal("10"), rates) == Decimal("0")
 
 
-def test_provincial_tax_is_assessed_before_the_loyalty_discount():
+def test_provincial_tax_is_assessed_after_the_loyalty_discount():
     rates = rates_for_province("BC")
     assert federal_tax(Decimal("100"), rates) == Decimal("5")
-    assert provincial_tax(Decimal("100"), Decimal("10"), rates) == Decimal("7")
+    assert provincial_tax(Decimal("100"), Decimal("10"), rates) == Decimal("6.3")
 
 
 def test_quebec_uses_qst():
