@@ -55,7 +55,7 @@ public final class SeedAccounts {
                 return seed;
             }
         }
-        throw new IllegalStateException("data/seed not found; run inside the repo or pass the seed directory");
+        throw new IllegalStateException("data/seed not found; run inside the repo or pass --seed-dir <directory>");
     }
 
     private static List<Map<String, String>> read(Path path) {

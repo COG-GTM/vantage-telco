@@ -18,6 +18,7 @@ import net.vantage.report.report.ReportRenderer;
  *
  * <pre>
  *   java -jar vantage-report.jar 2026-07 [usage.csv] [data/seed]
+ *   java -jar vantage-report.jar 2026-07 --seed-dir /path/to/data/seed
  * </pre>
  *
  * <p>With no CSV argument the authoritative seed usage is used.
@@ -30,11 +31,15 @@ public final class Main {
 
     public static void main(String[] args) {
         String period = args.length > 0 ? args[0] : "2026-07";
+        boolean seedOnly = args.length > 1 && "--seed-dir".equals(args[1]);
+        if (seedOnly && args.length != 3) {
+            throw new IllegalArgumentException("--seed-dir requires a seed directory");
+        }
         Path seedDirectory = args.length > 2 ? Paths.get(args[2]) : SeedAccounts.findSeedDirectory();
         CsvUsageReader reader = new CsvUsageReader();
 
         List<UsageRecord> usage;
-        if (args.length > 1) {
+        if (args.length > 1 && !seedOnly) {
             Path path = Paths.get(args[1]);
             usage = reader.readFile(path);
         } else {
