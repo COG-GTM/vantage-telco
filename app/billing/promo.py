@@ -1,35 +1,22 @@
 """Promotional credits.
 
-A promo credit is live for 30 days from the day it was issued, whatever cycle
-that lands in: a credit issued on the 24th of a month is still live on the 1st
-of the next one.
+A promo credit expires at the end of the billing cycle it was issued in: a
+credit issued in June is a June credit and does not roll into July.
 """
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from typing import Optional
 
-PROMO_VALID_DAYS = 30
-
-
-def _parse(value: Optional[str]) -> Optional[date]:
-    if not value:
-        return None
-    return date.fromisoformat(value)
-
-
-def period_start(period: str) -> date:
-    year, month = (int(part) for part in period.split("-")[:2])
-    return date(year, month, 1)
-
 
 def promo_is_live(issued_on: Optional[str], period: str) -> bool:
-    issued = _parse(issued_on)
-    if issued is None:
+    if not issued_on:
         return False
-    return issued + timedelta(days=PROMO_VALID_DAYS) >= period_start(period)
+    issued = date.fromisoformat(issued_on[:10])
+    year, month = (int(part) for part in period.split("-")[:2])
+    return (issued.year, issued.month) == (year, month)
 
 
 def promo_credit(amount: Decimal, issued_on: Optional[str], period: str) -> Decimal:

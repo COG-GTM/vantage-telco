@@ -60,7 +60,8 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
   at $10/GB over the plan allowance.
 - `proration.py` — mid-cycle plan changes split on a fixed 30-day billing
   month.
-- `promo.py` — promo credits stay live for 30 days from issue.
+- `promo.py` — promo credits expire at the end of the billing cycle they
+  were issued in.
 - `suspension.py` — suspended days are credited back at the daily rate.
 - `lines.py` — 3-9 lines 5% off recurring, 10 or more 10%.
 - `latefee.py` — 10 days grace after the due date, then 1.5% of the balance.

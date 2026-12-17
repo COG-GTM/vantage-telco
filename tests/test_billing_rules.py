@@ -27,14 +27,15 @@ def test_february_days_cost_the_same_as_july_days():
     assert february == july
 
 
-def test_promo_credit_lives_thirty_days_past_issue():
-    assert promo_is_live("2026-06-24", "2026-07")
-    assert promo_credit(Decimal("120"), "2026-06-24", "2026-07") == Decimal("120")
+def test_promo_credit_is_live_in_its_issue_cycle():
+    assert promo_is_live("2026-07-24", "2026-07")
+    assert promo_credit(Decimal("120"), "2026-07-24", "2026-07") == Decimal("120")
 
 
-def test_promo_credit_expires_after_thirty_days():
-    assert not promo_is_live("2026-05-20", "2026-07")
-    assert promo_credit(Decimal("120"), "2026-05-20", "2026-07") == Decimal("0")
+def test_promo_credit_expires_at_the_end_of_its_issue_cycle():
+    assert not promo_is_live("2026-06-24", "2026-07")
+    assert promo_credit(Decimal("120"), "2026-06-24", "2026-07") == Decimal("0")
+    assert not promo_is_live(None, "2026-07")
 
 
 def test_suspended_days_are_credited_back():
