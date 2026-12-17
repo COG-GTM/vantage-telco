@@ -97,6 +97,19 @@ def test_invoice_carries_province_and_tax_lines():
     assert abs(Decimal(str(invoice["invoice_total"])) - expected) <= Decimal("0.01")
 
 
+def test_bc_invoice_applies_loyalty_discount_to_pst_but_not_gst():
+    invoice = invoice_service.list_invoices(account_id="VANTAGE-BILL-88213", period="2026-07")[0]
+    assert invoice["province"] == "BC"
+    subtotal = Decimal(str(invoice["subtotal"]))
+    loyalty_discount = Decimal(str(invoice["loyalty_discount"]))
+    assert loyalty_discount > 0
+
+    expected_pst = (subtotal - loyalty_discount) * Decimal("0.07")
+    expected_gst = subtotal * Decimal("0.05")
+    assert abs(Decimal(str(invoice["provincial_tax"])) - expected_pst) <= Decimal("0.01")
+    assert abs(Decimal(str(invoice["federal_tax"])) - expected_gst) <= Decimal("0.01")
+
+
 def test_fixture_book_covers_every_province():
     invoices = invoice_service.list_invoices(period="2026-07")
     assert len(invoices) == 200
