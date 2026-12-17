@@ -2,9 +2,8 @@
 
 import csv
 import os
+import sys
 from pathlib import Path
-
-from app.billing.invoices import accounts, build_invoice, usage_records
 
 PERIOD = "2026-07"
 FIELDS = (
@@ -16,6 +15,9 @@ FIELDS = (
 def main():
     if "MONGO_URI" in os.environ:
         raise SystemExit("Unset MONGO_URI before generating the July fixture from local seed data.")
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
+    from app.billing.invoices import accounts, build_invoice, usage_records
 
     # Tax/total are excluded. Disable the two blocked credits in the oracle
     # so they do not indirectly affect the tested subtotal and loyalty lines.
