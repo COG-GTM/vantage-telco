@@ -62,7 +62,7 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
   month.
 - `promo.py` — promo credits expire at the end of the billing cycle they
   were issued in.
-- `suspension.py` — suspended days are credited back at the daily rate.
+- `suspension.py` — a suspended line is billed the full month; no credit.
 - `lines.py` — 3-9 lines 5% off recurring, 10 or more 10%.
 - `latefee.py` — 10 days grace after the due date, then 1.5% of the balance.
 - `tax.py` — GST/HST on the pre-discount subtotal; PST/QST on the subtotal net

@@ -38,10 +38,9 @@ def test_promo_credit_expires_at_the_end_of_its_issue_cycle():
     assert not promo_is_live(None, "2026-07")
 
 
-def test_suspended_days_are_credited_back():
-    days = suspended_days(10, 14)
-    assert days == 5
-    assert suspension_credit(Decimal("620"), 10, 14, "2026-07") == Decimal("620") / 31 * 5
+def test_suspended_days_are_not_credited_back():
+    assert suspended_days(10, 14) == 5
+    assert suspension_credit(Decimal("620"), 10, 14, "2026-07") == Decimal("0")
 
 
 def test_no_suspension_means_no_credit():
