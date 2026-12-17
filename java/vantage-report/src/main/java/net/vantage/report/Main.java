@@ -35,11 +35,12 @@ public final class Main {
         if (seedOnly && args.length != 3) {
             throw new IllegalArgumentException("--seed-dir requires a seed directory");
         }
-        Path seedDirectory = args.length > 2 ? Paths.get(args[2]) : SeedAccounts.findSeedDirectory();
+        boolean useCsv = args.length > 1 && !seedOnly;
+        Path seedDirectory = args.length > 2 ? Paths.get(args[2]) : SeedAccounts.findSeedDirectory(!useCsv);
         CsvUsageReader reader = new CsvUsageReader();
 
         List<UsageRecord> usage;
-        if (args.length > 1 && !seedOnly) {
+        if (useCsv) {
             Path path = Paths.get(args[1]);
             usage = reader.readFile(path);
         } else {

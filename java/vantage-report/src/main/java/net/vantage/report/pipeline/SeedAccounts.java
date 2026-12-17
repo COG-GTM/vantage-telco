@@ -25,7 +25,7 @@ public final class SeedAccounts {
     }
 
     public static List<Account> load() {
-        return load(findSeedDirectory());
+        return load(findSeedDirectory(false));
     }
 
     public static List<Account> load(Path directory) {
@@ -49,9 +49,14 @@ public final class SeedAccounts {
     }
 
     public static Path findSeedDirectory() {
+        return findSeedDirectory(true);
+    }
+
+    public static Path findSeedDirectory(boolean requireUsage) {
         for (Path parent = Path.of("").toAbsolutePath(); parent != null; parent = parent.getParent()) {
             Path seed = parent.resolve("data/seed");
-            if (Files.isRegularFile(seed.resolve("accounts.json")) && Files.isRegularFile(seed.resolve("usage.json"))) {
+            if (Files.isRegularFile(seed.resolve("accounts.json"))
+                    && (!requireUsage || Files.isRegularFile(seed.resolve("usage.json")))) {
                 return seed;
             }
         }
