@@ -134,13 +134,13 @@ public final class RatingEngine {
             addAdjustment(charges, BillingAdjustment.Kind.LATE_FEE, lateFee);
         }
 
-        // Promo expiry and suspension credits await recorded Billing Policy Desk rulings.
+        // Billing Policy Desk rulings are recorded; promo and suspension wait for Python PRs #60 and #61 to reach main.
         BigDecimal unboundedSubtotal = planCharge.subtract(lineDiscount, BILLING_PRECISION)
                 .add(overageCharge, BILLING_PRECISION).add(lateFee, BILLING_PRECISION);
         BigDecimal subtotal = unboundedSubtotal.max(BigDecimal.ZERO);
         addAdjustment(charges, BillingAdjustment.Kind.SUBTOTAL_FLOOR, subtotal.subtract(unboundedSubtotal));
 
-        // Preserve legacy flat tax on the monthly fee plus overage pending the PST/QST base ruling.
+        // The Billing Policy Desk recorded the PST/QST ruling; keep legacy tax until Python PR #59 reaches main.
         BigDecimal taxable = Money.round(monthlyFee.add(overageCharge));
         BigDecimal tax = Money.percentOf(taxable, account.getTaxPct());
         charges.add(new TaxCharge(account.getTaxPct(), taxable, tax));
