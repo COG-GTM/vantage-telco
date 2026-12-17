@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from app.billing import invoices as invoice_service
 from app.billing.latefee import late_fee
 from app.billing.lines import multi_line_discount, multi_line_pct
@@ -25,14 +27,35 @@ def test_february_days_cost_more_than_july_days():
     assert february > july
 
 
-def test_promo_credit_lives_thirty_days_past_issue():
-    assert promo_is_live("2026-06-24", "2026-07")
-    assert promo_credit(Decimal("120"), "2026-06-24", "2026-07") == Decimal("120")
+@pytest.mark.parametrize("issued_on", ["2026-07-01", "2026-07-15", "2026-07-31"])
+def test_promo_credit_applies_in_issue_cycle(issued_on):
+    assert promo_is_live(issued_on, "2026-07")
+    assert promo_credit(Decimal("120"), issued_on, "2026-07") == Decimal("120")
 
 
-def test_promo_credit_expires_after_thirty_days():
+def test_promo_credit_does_not_roll_over():
+    assert not promo_is_live("2026-06-24", "2026-07")
+    assert promo_credit(Decimal("120"), "2026-06-24", "2026-07") == Decimal("0")
+
+
+def test_promo_credit_from_an_older_cycle_stays_expired():
     assert not promo_is_live("2026-05-20", "2026-07")
     assert promo_credit(Decimal("120"), "2026-05-20", "2026-07") == Decimal("0")
+
+
+@pytest.mark.parametrize(
+    ("issued_on", "period"),
+    [
+        ("2026-08-01", "2026-07"),
+        ("2025-12-31", "2026-01"),
+        ("2025-07-31", "2026-07"),
+        (None, "2026-07"),
+        ("", "2026-07"),
+    ],
+)
+def test_promo_credit_does_not_apply_outside_issue_cycle(issued_on, period):
+    assert not promo_is_live(issued_on, period)
+    assert promo_credit(Decimal("120"), issued_on, period) == Decimal("0")
 
 
 def test_suspended_days_are_credited_back():
