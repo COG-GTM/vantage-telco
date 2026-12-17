@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import net.vantage.report.charge.Charge;
+import net.vantage.report.charge.TaxCharge;
 import net.vantage.report.model.Invoice;
 import net.vantage.report.model.UsageRecord;
 import net.vantage.report.util.Money;
@@ -72,7 +73,7 @@ public final class ReportRenderer {
 
     public String renderCsv(List<Invoice> invoices) {
         StringBuilder out = new StringBuilder();
-        out.append("account_id,period,category,code,amount\n");
+        out.append("account_id,period,category,code,amount,label\n");
         for (Invoice invoice : invoices) {
             for (Charge charge : invoice.getCharges()) {
                 out.append(invoice.getAccount().getAccountId())
@@ -84,6 +85,8 @@ public final class ReportRenderer {
                         .append(charge.getCode())
                         .append(',')
                         .append(Money.round(charge.signedAmount()).toPlainString())
+                        .append(',')
+                        .append(charge instanceof TaxCharge ? ((TaxCharge) charge).getKind().name() : "")
                         .append('\n');
             }
         }

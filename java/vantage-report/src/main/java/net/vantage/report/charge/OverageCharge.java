@@ -2,27 +2,27 @@ package net.vantage.report.charge;
 
 import java.math.BigDecimal;
 
-/** Usage billed beyond the plan allowance, rated to the exact megabyte. */
+/** Usage billed in whole or partial gigabytes beyond the plan allowance. */
 public final class OverageCharge extends Charge {
 
-    private final long overageMb;
-    private final BigDecimal ratePerMb;
+    private final long overageGb;
+    private final BigDecimal ratePerGb;
 
-    public OverageCharge(long overageMb, BigDecimal ratePerMb, BigDecimal amount) {
+    public OverageCharge(long overageGb, BigDecimal ratePerGb, BigDecimal amount) {
         super("USAGE-OVERAGE", amount);
-        if (overageMb < 0L) {
-            throw new IllegalArgumentException("overageMb must not be negative: " + overageMb);
+        if (overageGb < 0L) {
+            throw new IllegalArgumentException("overageGb must not be negative: " + overageGb);
         }
-        this.overageMb = overageMb;
-        this.ratePerMb = ratePerMb;
+        this.overageGb = overageGb;
+        this.ratePerGb = ratePerGb;
     }
 
-    public long getOverageMb() {
-        return overageMb;
+    public long getOverageGb() {
+        return overageGb;
     }
 
-    public BigDecimal getRatePerMb() {
-        return ratePerMb;
+    public BigDecimal getRatePerGb() {
+        return ratePerGb;
     }
 
     @Override

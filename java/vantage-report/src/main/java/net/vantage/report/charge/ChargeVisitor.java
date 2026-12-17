@@ -12,4 +12,6 @@ public interface ChargeVisitor<T> {
     T visitLoyaltyCredit(LoyaltyCredit credit);
 
     T visitProration(ProrationAdjustment adjustment);
+
+    T visitBillingAdjustment(BillingAdjustment adjustment);
 }

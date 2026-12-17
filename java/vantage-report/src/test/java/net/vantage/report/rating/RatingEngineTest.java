@@ -12,9 +12,12 @@ import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
 
+import net.vantage.report.charge.BillingAdjustment;
 import net.vantage.report.charge.Charge;
 import net.vantage.report.charge.LoyaltyCredit;
 import net.vantage.report.charge.OverageCharge;
+import net.vantage.report.charge.TaxCharge;
+import net.vantage.report.model.Account;
 import net.vantage.report.model.Invoice;
 import net.vantage.report.model.UsageRecord;
 import net.vantage.report.pipeline.SeedAccounts;
@@ -36,8 +39,33 @@ public class RatingEngineTest {
     }
 
     @Test
-    public void overageIsRatedAtTwelveTenthsOfACentPerMegabyte() {
-        assertEquals(new BigDecimal("12.00"), engine.rateOverage(1024L * 1000L + 1000L, 1000));
+    public void overageIsRatedAtTenDollarsPerStartedGigabyte() {
+        long allowance = 1024L * 1000L;
+        assertEquals(new BigDecimal("0.00"), engine.rateOverage(allowance, 1000));
+        assertEquals(new BigDecimal("10.00"), engine.rateOverage(allowance + 1L, 1000));
+        assertEquals(new BigDecimal("10.00"), engine.rateOverage(allowance + 1024L, 1000));
+        assertEquals(new BigDecimal("20.00"), engine.rateOverage(allowance + 1025L, 1000));
+    }
+
+    @Test
+    public void invoiceLinesUseBinaryFloatingPointAndTiesTowardPositiveInfinity() {
+        assertEquals(new BigDecimal("0.51"), RatingEngine.roundInvoiceLine(new BigDecimal("0.505")));
+        assertEquals(new BigDecimal("1.00"), RatingEngine.roundInvoiceLine(new BigDecimal("1.005")));
+        assertEquals(new BigDecimal("-1.12"), RatingEngine.roundInvoiceLine(new BigDecimal("-1.125")));
+    }
+
+    @Test
+    public void promoAppliesOnlyInItsIssueYearAndMonth() {
+        String accountId = "VANTAGE-BILL-70039";
+        Invoice july = engine.buildInvoice(accountId, "2026-07", 0L);
+        Charge credit = july.getCharges().stream().filter(c -> c.getCode().equals("PROMO-CREDIT"))
+                .findFirst().orElseThrow();
+        assertEquals(new BigDecimal("-120.00"), credit.signedAmount());
+        assertEquals(BillingAdjustment.Kind.PROMO_CREDIT, ((BillingAdjustment) credit).getKind());
+        for (String period : Arrays.asList("2026-06", "2026-08", "2027-07")) {
+            assertFalse(engine.buildInvoice(accountId, period, 0L).getCharges().stream()
+                    .anyMatch(c -> c.getCode().equals("PROMO-CREDIT")));
+        }
     }
 
     @Test
@@ -62,11 +90,11 @@ public class RatingEngineTest {
         for (Charge charge : invoice.getCharges()) {
             assertFalse(charge instanceof OverageCharge);
         }
-        assertEquals(new BigDecimal("690.63"), invoice.total());
+        assertEquals(new BigDecimal("2424.00"), invoice.total());
     }
 
     @Test
-    public void loyaltyDiscountIsAppliedAfterTax() {
+    public void loyaltyDiscountIsBasedOnSubtotal() {
         Invoice invoice = engine.buildInvoice("VANTAGE-BILL-70013", "2026-07", 1024L * 1000L + 1024L);
         LoyaltyCredit credit = null;
         for (Charge charge : invoice.getCharges()) {
@@ -75,8 +103,23 @@ public class RatingEngineTest {
             }
         }
         assertTrue("expected a loyalty credit", credit != null);
-        assertEquals(new BigDecimal("28.15"), credit.getAmount());
-        assertEquals(new BigDecimal("675.53"), invoice.total());
+        assertEquals(new BigDecimal("34.80"), credit.getAmount());
+        assertEquals(new BigDecimal("1276.00"), invoice.total());
+    }
+
+    @Test
+    public void provincialTaxHasAZeroFloorButFederalTaxUsesThePreDiscountSubtotal() {
+        Account account = new Account("test", "Test", "TEST", 1, new BigDecimal("150"), "qc",
+                new BigDecimal("10.10"), BigDecimal.ZERO, 0, 1, BigDecimal.ZERO, null, BigDecimal.ZERO, null);
+        Invoice invoice = new RatingEngine(List.of(account)).buildInvoice("test", "2026-07", 0L);
+        TaxCharge gst = (TaxCharge) invoice.getCharges().get(1);
+        TaxCharge qst = (TaxCharge) invoice.getCharges().get(2);
+        assertEquals(TaxCharge.Kind.GST, gst.getKind());
+        assertEquals(new BigDecimal("10.10"), gst.getTaxableBase());
+        assertEquals(new BigDecimal("0.51"), gst.getAmount());
+        assertEquals(TaxCharge.Kind.QST, qst.getKind());
+        assertEquals(0, qst.getTaxableBase().signum());
+        assertEquals(new BigDecimal("0.00"), qst.getAmount());
     }
 
     @Test

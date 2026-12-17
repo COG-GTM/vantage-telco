@@ -1,6 +1,7 @@
 package net.vantage.report.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Objects;
 
 /**
@@ -16,7 +17,15 @@ public final class Account {
     private final String planCode;
     private final int includedGb;
     private final BigDecimal loyaltyDiscountPct;
-    private final BigDecimal taxPct;
+    private final String province;
+    private final BigDecimal monthlyFee;
+    private final BigDecimal previousMonthlyFee;
+    private final int planChangeDay;
+    private final int lineCount;
+    private final BigDecimal priorBalance;
+    private final LocalDate priorDueDate;
+    private final BigDecimal promoCreditAmount;
+    private final LocalDate promoIssuedOn;
 
     public Account(
             String accountId,
@@ -24,7 +33,15 @@ public final class Account {
             String planCode,
             int includedGb,
             BigDecimal loyaltyDiscountPct,
-            BigDecimal taxPct) {
+            String province,
+            BigDecimal monthlyFee,
+            BigDecimal previousMonthlyFee,
+            int planChangeDay,
+            int lineCount,
+            BigDecimal priorBalance,
+            LocalDate priorDueDate,
+            BigDecimal promoCreditAmount,
+            LocalDate promoIssuedOn) {
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.legalName = Objects.requireNonNull(legalName, "legalName");
         this.planCode = Objects.requireNonNull(planCode, "planCode");
@@ -33,7 +50,15 @@ public final class Account {
         }
         this.includedGb = includedGb;
         this.loyaltyDiscountPct = Objects.requireNonNull(loyaltyDiscountPct, "loyaltyDiscountPct");
-        this.taxPct = Objects.requireNonNull(taxPct, "taxPct");
+        this.province = Objects.requireNonNull(province, "province");
+        this.monthlyFee = Objects.requireNonNull(monthlyFee, "monthlyFee");
+        this.previousMonthlyFee = Objects.requireNonNull(previousMonthlyFee, "previousMonthlyFee");
+        this.planChangeDay = planChangeDay;
+        this.lineCount = lineCount;
+        this.priorBalance = Objects.requireNonNull(priorBalance, "priorBalance");
+        this.priorDueDate = priorDueDate;
+        this.promoCreditAmount = Objects.requireNonNull(promoCreditAmount, "promoCreditAmount");
+        this.promoIssuedOn = promoIssuedOn;
     }
 
     public String getAccountId() {
@@ -56,12 +81,40 @@ public final class Account {
         return loyaltyDiscountPct;
     }
 
-    public BigDecimal getTaxPct() {
-        return taxPct;
+    public String getProvince() {
+        return province;
     }
 
-    public boolean hasLoyaltyDiscount() {
-        return loyaltyDiscountPct.compareTo(BigDecimal.ZERO) > 0;
+    public BigDecimal getMonthlyFee() {
+        return monthlyFee;
+    }
+
+    public BigDecimal getPreviousMonthlyFee() {
+        return previousMonthlyFee;
+    }
+
+    public int getPlanChangeDay() {
+        return planChangeDay;
+    }
+
+    public int getLineCount() {
+        return lineCount;
+    }
+
+    public BigDecimal getPriorBalance() {
+        return priorBalance;
+    }
+
+    public LocalDate getPriorDueDate() {
+        return priorDueDate;
+    }
+
+    public BigDecimal getPromoCreditAmount() {
+        return promoCreditAmount;
+    }
+
+    public LocalDate getPromoIssuedOn() {
+        return promoIssuedOn;
     }
 
     @Override
@@ -78,7 +131,15 @@ public final class Account {
                 && legalName.equals(that.legalName)
                 && planCode.equals(that.planCode)
                 && loyaltyDiscountPct.compareTo(that.loyaltyDiscountPct) == 0
-                && taxPct.compareTo(that.taxPct) == 0;
+                && province.equals(that.province)
+                && monthlyFee.compareTo(that.monthlyFee) == 0
+                && previousMonthlyFee.compareTo(that.previousMonthlyFee) == 0
+                && planChangeDay == that.planChangeDay
+                && lineCount == that.lineCount
+                && priorBalance.compareTo(that.priorBalance) == 0
+                && Objects.equals(priorDueDate, that.priorDueDate)
+                && promoCreditAmount.compareTo(that.promoCreditAmount) == 0
+                && Objects.equals(promoIssuedOn, that.promoIssuedOn);
     }
 
     @Override
@@ -94,7 +155,7 @@ public final class Account {
                 + ", planCode=" + planCode
                 + ", includedGb=" + includedGb
                 + ", loyaltyDiscountPct=" + loyaltyDiscountPct
-                + ", taxPct=" + taxPct
+                + ", province=" + province
                 + '}';
     }
 }
