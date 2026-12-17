@@ -3,6 +3,7 @@ package net.vantage.report;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import net.vantage.report.io.CsvUsageReader;
 import net.vantage.report.model.Invoice;
@@ -16,14 +17,12 @@ import net.vantage.report.report.ReportRenderer;
  * Entry point: renders a billing cycle to stdout.
  *
  * <pre>
- *   java -jar vantage-report.jar 2026-07 usage.csv
+ *   java -jar vantage-report.jar 2026-07 [usage.csv] [data/seed]
  * </pre>
  *
- * <p>With no CSV argument the bundled sample export is used.
+ * <p>With no CSV argument the authoritative seed usage is used.
  */
 public final class Main {
-
-    private static final String DEFAULT_RESOURCE = "usage-sample.csv";
 
     private Main() {
         throw new AssertionError("no instances");
@@ -31,6 +30,7 @@ public final class Main {
 
     public static void main(String[] args) {
         String period = args.length > 0 ? args[0] : "2026-07";
+        Path seedDirectory = args.length > 2 ? Paths.get(args[2]) : SeedAccounts.findSeedDirectory();
         CsvUsageReader reader = new CsvUsageReader();
 
         List<UsageRecord> usage;
@@ -38,10 +38,11 @@ public final class Main {
             Path path = Paths.get(args[1]);
             usage = reader.readFile(path);
         } else {
-            usage = reader.readResource(DEFAULT_RESOURCE);
+            usage = SeedAccounts.loadUsage(seedDirectory);
         }
+        usage = usage.stream().filter(record -> record.getPeriod().equals(period)).collect(Collectors.toList());
 
-        RatingEngine engine = new RatingEngine(SeedAccounts.load());
+        RatingEngine engine = new RatingEngine(SeedAccounts.load(seedDirectory));
         List<Invoice> invoices = engine.buildInvoices(period, usage);
         List<UsageRecord> unlinked = engine.unlinked(usage);
 

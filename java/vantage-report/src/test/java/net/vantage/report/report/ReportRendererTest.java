@@ -35,7 +35,7 @@ public class ReportRendererTest {
         assertTrue(rendered.contains("Account:  VANTAGE-BILL-70013"));
         assertTrue(rendered.contains("Customer: Cedar Point Health Systems"));
         assertTrue(rendered.contains("Usage overage: 1024 MB at 0.012/MB"));
-        assertTrue(rendered.contains("Loyalty credit of 4.0% (post-tax)"));
+        assertTrue(rendered.contains("Loyalty credit of 3.0% (of subtotal)"));
         assertTrue(rendered.trim().endsWith(invoice.total().toPlainString()));
     }
 
@@ -89,7 +89,7 @@ public class ReportRendererTest {
         assertEquals("Sales tax at 6.25% on 100.00",
                 describer.describe(new TaxCharge(
                         new BigDecimal("6.25"), new BigDecimal("100.00"), new BigDecimal("6.25"))));
-        assertEquals("Loyalty credit of 8.0% (post-tax)",
+        assertEquals("Loyalty credit of 8.0% (of subtotal)",
                 describer.describe(new LoyaltyCredit(new BigDecimal("8.0"), new BigDecimal("8.50"))));
         assertEquals("Proration refund for 10 of 30 days",
                 describer.describe(new ProrationAdjustment(10, 30, true, new BigDecimal("25.00"))));

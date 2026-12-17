@@ -1,20 +1,25 @@
 package net.vantage.report.rating;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import net.vantage.report.charge.BillingAdjustment;
 import net.vantage.report.charge.Charge;
 import net.vantage.report.charge.LoyaltyCredit;
 import net.vantage.report.charge.OverageCharge;
 import net.vantage.report.charge.PlanFeeCharge;
+import net.vantage.report.charge.ProrationAdjustment;
 import net.vantage.report.charge.TaxCharge;
 import net.vantage.report.model.Account;
 import net.vantage.report.model.Invoice;
@@ -25,24 +30,16 @@ import net.vantage.report.util.Pair;
 /**
  * Rates mediated usage into invoices.
  *
- * <p>Mirrors {@code app/billing}: usage is rated to the exact megabyte, tax is
- * charged on the pre-discount subtotal, and the loyalty discount is applied
- * after tax as a credit.
+ * <p>Usage is rated to the exact megabyte and loyalty is based on the subtotal.
  */
 public final class RatingEngine {
 
     public static final BigDecimal OVERAGE_RATE_PER_MB = new BigDecimal("0.012");
     public static final long MB_PER_GB = 1024L;
 
-    private static final Map<String, BigDecimal> PLAN_FEES;
-
-    static {
-        Map<String, BigDecimal> fees = new HashMap<String, BigDecimal>();
-        fees.put("ENTERPRISE-FLEX", new BigDecimal("2400.00"));
-        fees.put("BUSINESS-FLEX", new BigDecimal("650.00"));
-        fees.put("METRO-BURST", new BigDecimal("310.00"));
-        PLAN_FEES = Collections.unmodifiableMap(fees);
-    }
+    private static final MathContext BILLING_PRECISION = new MathContext(28, RoundingMode.HALF_EVEN);
+    private static final BigDecimal LATE_FEE_PCT = new BigDecimal("1.5");
+    private static final int BILLING_MONTH_DAYS = 30;
 
     private final Map<String, Account> accountsById;
 
@@ -63,14 +60,6 @@ public final class RatingEngine {
     public BigDecimal rateOverage(long usageMb, int includedGb) {
         long overage = overageMb(usageMb, includedGb);
         return Money.round(BigDecimal.valueOf(overage).multiply(OVERAGE_RATE_PER_MB));
-    }
-
-    public BigDecimal planFee(String planCode) {
-        BigDecimal fee = PLAN_FEES.get(planCode);
-        if (fee == null) {
-            throw new IllegalArgumentException("unknown plan code: " + planCode);
-        }
-        return fee;
     }
 
     /** Sums usage per account, dropping records that have no billing account. */
@@ -114,36 +103,76 @@ public final class RatingEngine {
                 .orElseThrow(() -> new IllegalArgumentException("no such account: " + accountId));
 
         List<Charge> charges = new ArrayList<Charge>();
-        charges.add(new PlanFeeCharge(account.getPlanCode(), planFee(account.getPlanCode())));
+        BigDecimal monthlyFee = account.getMonthlyFee();
+        charges.add(new PlanFeeCharge(account.getPlanCode(), monthlyFee));
 
         long overage = overageMb(usageMb, account.getIncludedGb());
+        BigDecimal overageCharge = rateOverage(usageMb, account.getIncludedGb());
         if (overage > 0L) {
-            charges.add(new OverageCharge(
-                    overage, OVERAGE_RATE_PER_MB, rateOverage(usageMb, account.getIncludedGb())));
+            charges.add(new OverageCharge(overage, OVERAGE_RATE_PER_MB, overageCharge));
         }
 
-        BigDecimal taxable = BigDecimal.ZERO;
-        for (Charge charge : charges) {
-            taxable = taxable.add(charge.signedAmount());
+        YearMonth cycle = YearMonth.parse(period);
+        int oldDays = account.getPlanChangeDay() <= 0 ? 0
+                : Math.min(account.getPlanChangeDay() - 1, BILLING_MONTH_DAYS);
+        int newDays = BILLING_MONTH_DAYS - oldDays;
+        BigDecimal planCharge = proratedPart(account.getPreviousMonthlyFee(), oldDays)
+                .add(proratedPart(monthlyFee, newDays));
+        BigDecimal delta = planCharge.subtract(monthlyFee);
+        if (delta.signum() != 0) {
+            charges.add(new ProrationAdjustment(newDays, BILLING_MONTH_DAYS, delta.signum() < 0, delta.abs()));
         }
-        taxable = Money.round(taxable);
 
+        int linePct = account.getLineCount() >= 10 ? 10 : account.getLineCount() >= 3 ? 5 : 0;
+        BigDecimal lineDiscount = percent(planCharge, BigDecimal.valueOf(linePct));
+        addAdjustment(charges, BillingAdjustment.Kind.MULTI_LINE_DISCOUNT, lineDiscount);
+
+        BigDecimal lateFee = BigDecimal.ZERO;
+        if (account.getPriorBalance().signum() > 0 && account.getPriorDueDate() != null
+                && ChronoUnit.DAYS.between(account.getPriorDueDate(), cycle.atDay(1)) > 10) {
+            lateFee = percent(account.getPriorBalance(), LATE_FEE_PCT);
+            addAdjustment(charges, BillingAdjustment.Kind.LATE_FEE, lateFee);
+        }
+
+        // Promo expiry and suspension credits await recorded Billing Policy Desk rulings.
+        BigDecimal unboundedSubtotal = planCharge.subtract(lineDiscount, BILLING_PRECISION)
+                .add(overageCharge, BILLING_PRECISION).add(lateFee, BILLING_PRECISION);
+        BigDecimal subtotal = unboundedSubtotal.max(BigDecimal.ZERO);
+        addAdjustment(charges, BillingAdjustment.Kind.SUBTOTAL_FLOOR, subtotal.subtract(unboundedSubtotal));
+
+        // Preserve legacy flat tax on the monthly fee plus overage pending the PST/QST base ruling.
+        BigDecimal taxable = Money.round(monthlyFee.add(overageCharge));
         BigDecimal tax = Money.percentOf(taxable, account.getTaxPct());
         charges.add(new TaxCharge(account.getTaxPct(), taxable, tax));
 
-        if (account.hasLoyaltyDiscount()) {
-            BigDecimal postTax = Money.round(taxable.add(tax));
-            charges.add(new LoyaltyCredit(
-                    account.getLoyaltyDiscountPct(),
-                    Money.percentOf(postTax, account.getLoyaltyDiscountPct())));
+        BigDecimal loyalty = percent(subtotal, account.getLoyaltyDiscountPct());
+        if (loyalty.signum() != 0) {
+            charges.add(new LoyaltyCredit(account.getLoyaltyDiscountPct(), loyalty));
         }
 
         return new Invoice(account, period, charges);
     }
 
+    private static BigDecimal proratedPart(BigDecimal monthlyFee, int activeDays) {
+        double amount = monthlyFee.doubleValue() / BILLING_MONTH_DAYS * activeDays;
+        return Money.round(BigDecimal.valueOf(Math.floor(amount * 100.0 + 0.5) / 100.0));
+    }
+
+    private static BigDecimal percent(BigDecimal amount, BigDecimal pct) {
+        return amount.multiply(pct, BILLING_PRECISION).movePointLeft(2);
+    }
+
+    private static void addAdjustment(List<Charge> charges, BillingAdjustment.Kind kind, BigDecimal amount) {
+        if (amount.signum() != 0) {
+            charges.add(new BillingAdjustment(kind, amount));
+        }
+    }
+
     /** Invoices for every account with mediated usage, ordered by account id. */
     public List<Invoice> buildInvoices(String period, List<UsageRecord> records) {
-        Map<String, Long> totals = mediate(records);
+        Map<String, Long> totals = mediate(records.stream()
+                .filter(record -> record.getPeriod().equals(period))
+                .collect(Collectors.toList()));
         List<Pair<String, Long>> ordered = totals.entrySet().stream()
                 .map(entry -> Pair.of(entry.getKey(), entry.getValue()))
                 .sorted(new Comparator<Pair<String, Long>>() {

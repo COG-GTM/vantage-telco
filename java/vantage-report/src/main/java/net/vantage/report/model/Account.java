@@ -1,6 +1,7 @@
 package net.vantage.report.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Objects;
 
 /**
@@ -17,6 +18,12 @@ public final class Account {
     private final int includedGb;
     private final BigDecimal loyaltyDiscountPct;
     private final BigDecimal taxPct;
+    private final BigDecimal monthlyFee;
+    private final BigDecimal previousMonthlyFee;
+    private final int planChangeDay;
+    private final int lineCount;
+    private final BigDecimal priorBalance;
+    private final LocalDate priorDueDate;
 
     public Account(
             String accountId,
@@ -24,7 +31,13 @@ public final class Account {
             String planCode,
             int includedGb,
             BigDecimal loyaltyDiscountPct,
-            BigDecimal taxPct) {
+            BigDecimal taxPct,
+            BigDecimal monthlyFee,
+            BigDecimal previousMonthlyFee,
+            int planChangeDay,
+            int lineCount,
+            BigDecimal priorBalance,
+            LocalDate priorDueDate) {
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.legalName = Objects.requireNonNull(legalName, "legalName");
         this.planCode = Objects.requireNonNull(planCode, "planCode");
@@ -34,6 +47,12 @@ public final class Account {
         this.includedGb = includedGb;
         this.loyaltyDiscountPct = Objects.requireNonNull(loyaltyDiscountPct, "loyaltyDiscountPct");
         this.taxPct = Objects.requireNonNull(taxPct, "taxPct");
+        this.monthlyFee = Objects.requireNonNull(monthlyFee, "monthlyFee");
+        this.previousMonthlyFee = Objects.requireNonNull(previousMonthlyFee, "previousMonthlyFee");
+        this.planChangeDay = planChangeDay;
+        this.lineCount = lineCount;
+        this.priorBalance = Objects.requireNonNull(priorBalance, "priorBalance");
+        this.priorDueDate = priorDueDate;
     }
 
     public String getAccountId() {
@@ -60,8 +79,28 @@ public final class Account {
         return taxPct;
     }
 
-    public boolean hasLoyaltyDiscount() {
-        return loyaltyDiscountPct.compareTo(BigDecimal.ZERO) > 0;
+    public BigDecimal getMonthlyFee() {
+        return monthlyFee;
+    }
+
+    public BigDecimal getPreviousMonthlyFee() {
+        return previousMonthlyFee;
+    }
+
+    public int getPlanChangeDay() {
+        return planChangeDay;
+    }
+
+    public int getLineCount() {
+        return lineCount;
+    }
+
+    public BigDecimal getPriorBalance() {
+        return priorBalance;
+    }
+
+    public LocalDate getPriorDueDate() {
+        return priorDueDate;
     }
 
     @Override
@@ -78,7 +117,13 @@ public final class Account {
                 && legalName.equals(that.legalName)
                 && planCode.equals(that.planCode)
                 && loyaltyDiscountPct.compareTo(that.loyaltyDiscountPct) == 0
-                && taxPct.compareTo(that.taxPct) == 0;
+                && taxPct.compareTo(that.taxPct) == 0
+                && monthlyFee.compareTo(that.monthlyFee) == 0
+                && previousMonthlyFee.compareTo(that.previousMonthlyFee) == 0
+                && planChangeDay == that.planChangeDay
+                && lineCount == that.lineCount
+                && priorBalance.compareTo(that.priorBalance) == 0
+                && Objects.equals(priorDueDate, that.priorDueDate);
     }
 
     @Override

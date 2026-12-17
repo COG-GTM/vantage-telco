@@ -1,5 +1,6 @@
 package net.vantage.report.report;
 
+import net.vantage.report.charge.BillingAdjustment;
 import net.vantage.report.charge.Charge;
 import net.vantage.report.charge.LoyaltyCredit;
 import net.vantage.report.charge.OverageCharge;
@@ -30,7 +31,9 @@ public final class ChargeDescriber {
                     + tax.getTaxableBase().toPlainString();
         } else if (charge instanceof LoyaltyCredit) {
             LoyaltyCredit credit = (LoyaltyCredit) charge;
-            return "Loyalty credit of " + credit.getDiscountPct().toPlainString() + "% (post-tax)";
+            return "Loyalty credit of " + credit.getDiscountPct().toPlainString() + "% (of subtotal)";
+        } else if (charge instanceof BillingAdjustment) {
+            return ((BillingAdjustment) charge).getKind().label;
         } else if (charge instanceof ProrationAdjustment) {
             ProrationAdjustment adjustment = (ProrationAdjustment) charge;
             String verb = adjustment.isRefund() ? "refund" : "charge";
@@ -66,6 +69,11 @@ public final class ChargeDescriber {
             @Override
             public String visitProration(ProrationAdjustment value) {
                 return value.isRefund() ? "CREDIT" : "ADJUSTMENT";
+            }
+
+            @Override
+            public String visitBillingAdjustment(BillingAdjustment value) {
+                return value.getKind().credit ? "CREDIT" : "ADJUSTMENT";
             }
         });
     }

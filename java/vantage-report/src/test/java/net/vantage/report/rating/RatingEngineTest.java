@@ -18,6 +18,7 @@ import net.vantage.report.charge.OverageCharge;
 import net.vantage.report.model.Invoice;
 import net.vantage.report.model.UsageRecord;
 import net.vantage.report.pipeline.SeedAccounts;
+import net.vantage.report.util.Money;
 
 public class RatingEngineTest {
 
@@ -62,11 +63,11 @@ public class RatingEngineTest {
         for (Charge charge : invoice.getCharges()) {
             assertFalse(charge instanceof OverageCharge);
         }
-        assertEquals(new BigDecimal("690.63"), invoice.total());
+        assertEquals(new BigDecimal("2454.00"), invoice.total());
     }
 
     @Test
-    public void loyaltyDiscountIsAppliedAfterTax() {
+    public void loyaltyDiscountIsBasedOnSubtotal() {
         Invoice invoice = engine.buildInvoice("VANTAGE-BILL-70013", "2026-07", 1024L * 1000L + 1024L);
         LoyaltyCredit credit = null;
         for (Charge charge : invoice.getCharges()) {
@@ -75,8 +76,8 @@ public class RatingEngineTest {
             }
         }
         assertTrue("expected a loyalty credit", credit != null);
-        assertEquals(new BigDecimal("28.15"), credit.getAmount());
-        assertEquals(new BigDecimal("675.53"), invoice.total());
+        assertEquals(new BigDecimal("34.87"), Money.round(credit.getAmount()));
+        assertEquals(new BigDecimal("1200.06"), invoice.total());
     }
 
     @Test

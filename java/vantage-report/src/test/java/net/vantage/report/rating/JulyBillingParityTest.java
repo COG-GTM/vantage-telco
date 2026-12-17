@@ -1,0 +1,93 @@
+package net.vantage.report.rating;
+
+import static org.junit.Assert.assertEquals;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.junit.Test;
+
+import net.vantage.report.charge.BillingAdjustment;
+import net.vantage.report.charge.Charge;
+import net.vantage.report.charge.LoyaltyCredit;
+import net.vantage.report.charge.OverageCharge;
+import net.vantage.report.charge.PlanFeeCharge;
+import net.vantage.report.charge.ProrationAdjustment;
+import net.vantage.report.charge.TaxCharge;
+import net.vantage.report.model.Invoice;
+import net.vantage.report.model.UsageRecord;
+import net.vantage.report.pipeline.SeedAccounts;
+import net.vantage.report.util.Money;
+
+public class JulyBillingParityTest {
+    private static final String PERIOD = "2026-07";
+
+    @Test
+    public void everyJulyAccountMatchesPythonOnNonPolicyInvoiceComponents() throws Exception {
+        Path seed = SeedAccounts.findSeedDirectory();
+        List<UsageRecord> usage = SeedAccounts.loadUsage(seed);
+        RatingEngine engine = new RatingEngine(SeedAccounts.load(seed));
+        Map<String, Invoice> invoices = engine.buildInvoices(PERIOD, usage).stream()
+                .collect(Collectors.toMap(invoice -> invoice.getAccount().getAccountId(), Function.identity()));
+        List<UsageRecord> julyUsage = usage.stream().filter(row -> PERIOD.equals(row.getPeriod()))
+                .collect(Collectors.toList());
+        Map<String, Long> mediated = engine.mediate(julyUsage);
+
+        assertEquals(1, engine.unlinked(julyUsage).size());
+        assertEquals(200, invoices.size());
+        try (BufferedReader fixture = new BufferedReader(new InputStreamReader(
+                getClass().getResourceAsStream("/july-non-policy-parity.csv"), StandardCharsets.UTF_8))) {
+            assertEquals("account_id,usage_mb,included_gb,overage_mb,overage_charges,plan_charge,line_discount,"
+                    + "recurring,late_fee,subtotal,loyalty_discount", fixture.readLine());
+            for (String row; (row = fixture.readLine()) != null; ) {
+                String[] fields = row.split(",");
+                String id = fields[0];
+                Invoice invoice = invoices.remove(id);
+                List<Charge> charges = invoice.getCharges();
+                long mb = mediated.get(id);
+                int includedGb = invoice.getAccount().getIncludedGb();
+                assertEquals(id + " period", PERIOD, invoice.getPeriod());
+                assertEquals(id + " usage_mb", Long.parseLong(fields[1]), mb);
+                assertEquals(id + " included_gb", Integer.parseInt(fields[2]), includedGb);
+                assertEquals(id + " overage_mb", Long.parseLong(fields[3]), engine.overageMb(mb, includedGb));
+                assertMoney(id, "overage", fields[4], signed(charges, OverageCharge.class));
+
+                BigDecimal plan = signed(charges, PlanFeeCharge.class).add(signed(charges, ProrationAdjustment.class));
+                BigDecimal line = adjustment(charges, BillingAdjustment.Kind.MULTI_LINE_DISCOUNT);
+                assertMoney(id, "plan", fields[5], plan);
+                assertMoney(id, "line discount", fields[6], line.negate());
+                assertMoney(id, "recurring", fields[7], plan.add(line));
+                assertMoney(id, "late fee", fields[8], adjustment(charges, BillingAdjustment.Kind.LATE_FEE));
+                BigDecimal subtotal = charges.stream()
+                        .filter(charge -> !(charge instanceof TaxCharge) && !(charge instanceof LoyaltyCredit))
+                        .map(Charge::signedAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                assertMoney(id, "subtotal (excluding blocked credits)", fields[9], subtotal);
+                assertMoney(id, "loyalty (excluding blocked credits)", fields[10],
+                        signed(charges, LoyaltyCredit.class).negate());
+            }
+        }
+        assertEquals("unexpected July accounts", 0, invoices.size());
+    }
+
+    private static void assertMoney(String id, String component, String expected, BigDecimal actual) {
+        assertEquals(id + " " + component, Money.round(new BigDecimal(expected)), Money.round(actual));
+    }
+
+    private static BigDecimal signed(List<Charge> charges, Class<? extends Charge> type) {
+        return charges.stream().filter(type::isInstance).map(Charge::signedAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal adjustment(List<Charge> charges, BillingAdjustment.Kind kind) {
+        return charges.stream().filter(BillingAdjustment.class::isInstance).map(BillingAdjustment.class::cast)
+                .filter(charge -> charge.getKind() == kind).map(Charge::signedAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+}
