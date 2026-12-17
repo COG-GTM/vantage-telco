@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#003561">
+  <meta name="description" content="The live record of the Meridian to Vantage billing consolidation.">
+  <title>Consolidation control room</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="manifest" href="/static/manifest.json" crossorigin="use-credentials">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Consolidation control room home"><img src="/static/icon.svg" alt="" width="34" height="34"><span>VANTAGE <span class="brand-divider">/</span> <span class="brand-sub">Consolidation</span></span></a>
+    <div class="top-actions"><span id="connection" role="status">Connecting…</span><button id="api-button" class="button light">Write API <span aria-hidden="true">↗</span></button></div>
+  </header>
+  <main>
+    <div id="error" class="error" role="alert" hidden></div>
+    <div class="page-heading"><div><p class="eyebrow">MERIDIAN → VANTAGE <span class="dot-separator">/</span> BILLING MIGRATION</p><h1>Consolidation control room</h1><p class="subtitle">One shared record. Six rule stories. Invoice parity before every merge.</p></div><button id="refresh" class="button secondary">↻ &nbsp;Refresh</button></div>
+    <section class="hero" aria-labelledby="outcome-title">
+      <div class="outcome"><p class="eyebrow" id="outcome-title">VERIFIED & MERGED</p><div class="outcome-value"><strong id="merged">—</strong><span>/ 6 <small>rule stories</small></span></div><p id="outcome-caption">Waiting for the event store…</p></div>
+      <div class="hero-middle"><div id="milestones" aria-label="Six story merge indicators"></div><p>The finish line is six verified, merged rules.</p><div class="hero-meta"><span>Legacy <b>Meridian</b></span><span aria-hidden="true">→</span><span>Target <b>Vantage</b></span></div></div>
+      <div class="clock"><p class="eyebrow">TIME SINCE GO</p><strong id="elapsed">—</strong><p>Started <time>17 Dec 2026 · 05:12 UTC</time></p></div>
+    </section>
+    <section class="scoreboard" aria-label="Consolidation scoreboard" id="scoreboard"><span>Loading recorded progress…</span></section>
+    <div class="overview-grid">
+      <section class="panel flow-panel" aria-labelledby="flow-title"><div class="section-heading"><div><h2 id="flow-title">Cumulative flow</h2><p>Six rule stories by state · since go</p></div><span class="quiet-label">TARGET: 6</span></div><div id="legend" class="legend"></div><div id="chart" class="chart"></div><div class="chart-note"><span id="history-note">Reading state history…</span><span>UTC · stepped at recorded events only</span></div></section>
+      <section class="panel decisions-panel" aria-labelledby="decision-title"><div class="section-heading"><div><h2 id="decision-title">Open decisions <span id="decision-count" class="count">0</span></h2><p>Policy and Finance dependencies</p></div></div><div id="decisions"></div><button id="resolved-toggle" class="text-button" aria-expanded="false">Show resolved decisions</button></section>
+    </div>
+    <section class="stories-section" aria-labelledby="stories-title"><div class="section-heading story-heading"><div><h2 id="stories-title">Story board</h2><p>Implementation and verification, kept distinct.</p></div><label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Find a story…" aria-label="Find a story"></label></div>
+      <div class="board-toolbar"><div class="tabs" role="tablist" aria-label="Story types"><button id="rules-tab" class="tab active" role="tab" aria-selected="true" aria-controls="story-grid">Rule stories <span>6</span></button><button id="verify-tab" class="tab" role="tab" aria-selected="false" aria-controls="story-grid">Verify only <span>2</span></button></div><label class="state-filter">State <select id="state-filter"><option value="">All states</option><option>To Do</option><option>In Progress</option><option>In Review</option><option>Verified</option><option>Merged</option></select></label></div>
+      <p id="verify-note" class="verify-note" hidden>Verification-only tasks do not count toward the six-rule merge target or cumulative flow.</p>
+      <div id="story-grid" class="story-grid" role="tabpanel" aria-labelledby="rules-tab"></div>
+    </section>
+    <section class="panel activity-panel" aria-labelledby="activity-title"><div class="section-heading"><div><h2 id="activity-title">Activity log</h2><p>The timestamped record of this consolidation</p></div><span id="event-count" class="quiet-label"></span></div><ol id="activity"></ol><button id="more-activity" class="text-button" hidden>Show more activity</button></section>
+    <footer><span>Source of truth: persistent SQLite event history · auto-refreshes every 5s</span><a href="https://devin-gtm.devinenterprise.com/sessions/9096a49e196b4e47aa0b0d79583373d6" target="_blank" rel="noopener">Request changes ↗</a></footer>
+  </main>
+  <dialog id="api-dialog" aria-labelledby="api-title"><div class="dialog-header"><h2 id="api-title">Write to the control room</h2><button id="close-api" class="button secondary" aria-label="Close API instructions">Close</button></div><p>The App uses your signed-in Devin session for authentication. Writes require JSON and the <code>X-Control-Room-Writer: 1</code> header.</p><p><b>Endpoint</b> <code>POST /api/events</code></p><pre>{
+  "event_id": "a-unique-id-for-safe-retries",
+  "at": "an-actual-ISO-8601-timestamp",
+  "data": {
+    "type": "story.update",
+    "story_id": "overage-rating",
+    "state": "In Progress"
+  }
+}</pre><p>Accepted event types: <code>story.update</code>, <code>decision.upsert</code>, <code>scoreboard.update</code>, <code>activity</code>. Omit <code>at</code> to use the server's current UTC time. Reuse the returned timestamp with the same event ID on retries.</p><p><code>GET /api/snapshot</code> returns the complete board; <code>GET /api/events</code> exports the event log.</p><p class="muted">The repository's control-room README includes the cross-machine browser-authenticated writer and every field. These examples are instructions, not recorded events.</p></dialog>
+</body>
+</html>
