@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from app.billing import invoices as invoice_service
 from app.billing.latefee import late_fee
 from app.billing.lines import multi_line_discount, multi_line_pct
@@ -89,6 +91,60 @@ def test_invoice_carries_province_and_tax_lines():
         + Decimal(str(invoice["provincial_tax"]))
     )
     assert abs(Decimal(str(invoice["invoice_total"])) - expected) <= Decimal("0.01")
+
+
+@pytest.mark.parametrize(
+    "plan_fee, line_count, expected",
+    [
+        (10.10, 3, {"line_discount": 0.51, "recurring": 9.59}),
+        (10.10, 1, {"loyalty_discount": 0.30, "federal_tax": 0.51, "invoice_total": 10.31}),
+        (-1.125, 1, {"plan_charge": -1.12, "recurring": -1.12, "subtotal": 0.0}),
+    ],
+)
+def test_invoice_rounds_half_cent_lines_before_using_them(plan_fee, line_count, expected):
+    account = {
+        "account_id": "TEST",
+        "legal_name": "Test account",
+        "tax_id": "",
+        "service_address": "",
+        "province": "AB",
+        "plan_monthly_fee": plan_fee,
+        "included_gb": 1,
+        "line_count": line_count,
+        "loyalty_discount_pct": 3,
+    }
+    invoice = invoice_service.build_invoice(account, {"period": "2026-07", "usage_mb": 0})
+    assert {line: invoice[line] for line in expected} == expected
+
+
+@pytest.mark.parametrize(
+    "account_id, expected",
+    [
+        (
+            "VANTAGE-BILL-70676",
+            {
+                "late_fee": 6.24,
+                "subtotal": 264.24,
+                "loyalty_discount": 21.14,
+                "federal_tax": 13.21,
+                "invoice_total": 256.31,
+            },
+        ),
+        (
+            "VANTAGE-BILL-72158",
+            {
+                "subtotal": 1092.50,
+                "loyalty_discount": 0.0,
+                "federal_tax": 54.63,
+                "provincial_tax": 108.98,
+                "invoice_total": 1256.11,
+            },
+        ),
+    ],
+)
+def test_invoice_totals_use_rounded_late_fee_and_taxes(account_id, expected):
+    invoice = invoice_service.list_invoices(account_id=account_id, period="2026-07")[0]
+    assert {line: invoice[line] for line in expected} == expected
 
 
 def test_fixture_book_covers_every_province():

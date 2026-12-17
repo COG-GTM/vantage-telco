@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from math import floor
 from typing import Any, Dict, List, Optional
 
 from app.billing.discounts import loyalty_discount
@@ -8,7 +9,7 @@ from app.billing.latefee import late_fee
 from app.billing.lines import multi_line_discount
 from app.billing.promo import promo_credit
 from app.billing.proration import prorated_plan_charge
-from app.billing.rating import money, overage_mb, rate_overage
+from app.billing.rating import overage_mb, rate_overage
 from app.billing.suspension import suspension_credit
 from app.billing.tax import federal_tax, provincial_tax, rates_for_province
 from app.db import all_documents
@@ -34,44 +35,54 @@ def find_account(account_id: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def build_invoice(account: Dict[str, Any], usage: Dict[str, Any]) -> Dict[str, Any]:
-    """Assemble one invoice.
+def _round_invoice_line(amount: Decimal) -> Decimal:
+    return Decimal(floor(float(amount) * 100.0 + 0.5)) / 100
 
-    Charges are carried at full precision and rounded once, at the total: the
-    invoice is a single amount owed, not a stack of separately rounded lines.
-    """
+
+def build_invoice(account: Dict[str, Any], usage: Dict[str, Any]) -> Dict[str, Any]:
+    """Assemble one invoice from cent-rounded lines."""
     period = usage["period"]
     usage_mb = int(usage["usage_mb"])
     included_gb = int(account["included_gb"])
     plan_fee = Decimal(str(account["plan_monthly_fee"]))
 
-    plan_charge = prorated_plan_charge(
-        plan_fee,
-        Decimal(str(account.get("previous_plan_fee", 0) or 0)),
-        int(account.get("plan_change_day", 0) or 0),
-        period,
+    plan_charge = _round_invoice_line(
+        prorated_plan_charge(
+            plan_fee,
+            Decimal(str(account.get("previous_plan_fee", 0) or 0)),
+            int(account.get("plan_change_day", 0) or 0),
+            period,
+        )
     )
-    line_discount = multi_line_discount(plan_charge, int(account.get("line_count", 1) or 1))
+    line_discount = _round_invoice_line(
+        multi_line_discount(plan_charge, int(account.get("line_count", 1) or 1))
+    )
     recurring = plan_charge - line_discount
     overage_charges = rate_overage(usage_mb, included_gb)
-    credit = suspension_credit(
-        plan_fee,
-        int(account.get("suspension_start_day", 0) or 0),
-        int(account.get("suspension_end_day", 0) or 0),
-        period,
+    credit = _round_invoice_line(
+        suspension_credit(
+            plan_fee,
+            int(account.get("suspension_start_day", 0) or 0),
+            int(account.get("suspension_end_day", 0) or 0),
+            period,
+        )
     )
-    promo = promo_credit(
-        Decimal(str(account.get("promo_credit_amount", 0) or 0)),
-        account.get("promo_issued_on"),
-        period,
+    promo = _round_invoice_line(
+        promo_credit(
+            Decimal(str(account.get("promo_credit_amount", 0) or 0)),
+            account.get("promo_issued_on"),
+            period,
+        )
     )
-    fee = late_fee(Decimal(str(account.get("prior_balance", 0) or 0)), account.get("prior_due_date"), period)
+    fee = _round_invoice_line(
+        late_fee(Decimal(str(account.get("prior_balance", 0) or 0)), account.get("prior_due_date"), period)
+    )
 
     subtotal = max(recurring + overage_charges + fee - credit - promo, Decimal("0"))
     rates = rates_for_province(account.get("province", ""))
-    loyalty = loyalty_discount(subtotal, account["loyalty_discount_pct"])
-    federal = federal_tax(subtotal, rates)
-    provincial = provincial_tax(subtotal, loyalty, rates)
+    loyalty = _round_invoice_line(loyalty_discount(subtotal, account["loyalty_discount_pct"]))
+    federal = _round_invoice_line(federal_tax(subtotal, rates))
+    provincial = _round_invoice_line(provincial_tax(subtotal, loyalty, rates))
     total = subtotal - loyalty + federal + provincial
 
     return {
@@ -86,21 +97,21 @@ def build_invoice(account: Dict[str, Any], usage: Dict[str, Any]) -> Dict[str, A
         "usage_mb": usage_mb,
         "included_gb": included_gb,
         "overage_mb": overage_mb(usage_mb, included_gb),
-        "plan_charge": float(money(plan_charge)),
-        "line_discount": float(money(line_discount)),
-        "recurring": float(money(recurring)),
-        "overage_charges": float(money(overage_charges)),
-        "suspension_credit": float(money(credit)),
-        "promo_credit": float(money(promo)),
-        "late_fee": float(money(fee)),
-        "subtotal": float(money(subtotal)),
+        "plan_charge": float(plan_charge),
+        "line_discount": float(line_discount),
+        "recurring": float(recurring),
+        "overage_charges": float(overage_charges),
+        "suspension_credit": float(credit),
+        "promo_credit": float(promo),
+        "late_fee": float(fee),
+        "subtotal": float(subtotal),
         "loyalty_discount_pct": account["loyalty_discount_pct"],
-        "loyalty_discount": float(money(loyalty)),
+        "loyalty_discount": float(loyalty),
         "federal_tax_label": rates.federal_label,
-        "federal_tax": float(money(federal)),
+        "federal_tax": float(federal),
         "provincial_tax_label": rates.provincial_label,
-        "provincial_tax": float(money(provincial)),
-        "invoice_total": float(money(total)),
+        "provincial_tax": float(provincial),
+        "invoice_total": float(total),
     }
 
 
