@@ -111,7 +111,8 @@ def test_invoice_carries_province_and_tax_lines():
     [
         (10.10, 3, {"line_discount": 0.51, "recurring": 9.59}),
         (10.10, 1, {"loyalty_discount": 0.30, "federal_tax": 0.51, "invoice_total": 10.31}),
-        (-1.125, 1, {"plan_charge": -1.12, "recurring": -1.12, "subtotal": 0.0}),
+        (20.10, 1, {"federal_tax": 1.00}),
+        (-22.50, 3, {"line_discount": -1.12, "recurring": -21.38, "subtotal": 0.0}),
     ],
 )
 def test_invoice_rounds_half_cent_lines_before_using_them(plan_fee, line_count, expected):
