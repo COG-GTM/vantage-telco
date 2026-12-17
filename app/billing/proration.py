@@ -1,14 +1,20 @@
 """Proration on a mid-cycle plan change.
 
-A partial month is priced on the calendar: a day in February costs more than a
-day in July, because the customer had the service for a larger share of the
-cycle. There is no 30-day convention here.
+The billing month is 30 days, whatever the calendar says, matching Meridian's
+register. Each part of a split month is rounded to cents on its own and the
+plan charge is their sum.
+
+``daily_rate`` stays on calendar days: suspension credits use it.
 """
 
 from __future__ import annotations
 
 from calendar import monthrange
 from decimal import Decimal
+
+from app.billing.rating import money
+
+BILLING_MONTH_DAYS = 30
 
 
 def days_in_period(period: str) -> int:
@@ -23,12 +29,10 @@ def daily_rate(monthly_fee: Decimal, period: str) -> Decimal:
 def prorated_plan_charge(
     monthly_fee: Decimal, previous_monthly_fee: Decimal, change_day: int, period: str
 ) -> Decimal:
-    total_days = days_in_period(period)
-    if not change_day:
-        return Decimal(monthly_fee)
-    days_on_old = max(0, min(int(change_day) - 1, total_days))
-    days_on_new = total_days - days_on_old
-    return (
-        daily_rate(previous_monthly_fee, period) * days_on_old
-        + daily_rate(monthly_fee, period) * days_on_new
-    )
+    if int(change_day) <= 0:
+        return money(Decimal(monthly_fee))
+    days_on_old = max(0, min(int(change_day) - 1, BILLING_MONTH_DAYS))
+    days_on_new = BILLING_MONTH_DAYS - days_on_old
+    old_part = money(Decimal(previous_monthly_fee) / BILLING_MONTH_DAYS * days_on_old)
+    new_part = money(Decimal(monthly_fee) / BILLING_MONTH_DAYS * days_on_new)
+    return old_part + new_part
