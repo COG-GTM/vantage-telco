@@ -6,9 +6,8 @@ was suspended at the plan's daily rate.
 
 from __future__ import annotations
 
+from calendar import monthrange
 from decimal import Decimal
-
-from app.billing.proration import daily_rate
 
 
 def suspended_days(start_day: int, end_day: int) -> int:
@@ -21,4 +20,5 @@ def suspension_credit(monthly_fee: Decimal, start_day: int, end_day: int, period
     days = suspended_days(start_day, end_day)
     if not days:
         return Decimal("0")
-    return daily_rate(Decimal(monthly_fee), period) * days
+    year, month = (int(part) for part in period.split("-")[:2])
+    return Decimal(monthly_fee) / monthrange(year, month)[1] * days

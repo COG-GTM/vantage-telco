@@ -9,20 +9,22 @@ from app.billing.suspension import suspended_days, suspension_credit
 from app.billing.tax import federal_tax, provincial_tax, rates_for_province
 
 
-def test_proration_uses_actual_calendar_days():
-    # 30 days on the old plan, 1 on the new, in a 31 day month.
-    charge = prorated_plan_charge(Decimal("310"), Decimal("620"), 31, "2026-07")
-    assert charge == Decimal("620") / 31 * 30 + Decimal("310") / 31
+def test_proration_uses_a_thirty_day_billing_month():
+    # 29 days on the old plan, 1 on the new: the month is 30 days even in July.
+    charge = prorated_plan_charge(Decimal("300"), Decimal("600"), 30, "2026-07")
+    assert charge == Decimal("600") / 30 * 29 + Decimal("300") / 30
+    # A change on the 31st leaves the whole 30-day month on the old plan.
+    assert prorated_plan_charge(Decimal("300"), Decimal("600"), 31, "2026-07") == Decimal("600")
 
 
 def test_proration_of_a_full_month_is_the_plan_fee():
     assert prorated_plan_charge(Decimal("640"), Decimal("0"), 0, "2026-07") == Decimal("640")
 
 
-def test_february_days_cost_more_than_july_days():
+def test_february_days_cost_the_same_as_july_days():
     february = prorated_plan_charge(Decimal("280"), Decimal("560"), 15, "2026-02")
     july = prorated_plan_charge(Decimal("280"), Decimal("560"), 15, "2026-07")
-    assert february > july
+    assert february == july
 
 
 def test_promo_credit_lives_thirty_days_past_issue():

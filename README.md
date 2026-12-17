@@ -58,7 +58,8 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
 
 - `rating.py` — usage is rated in whole gigabytes, partial gigabytes round up,
   at $10/GB over the plan allowance.
-- `proration.py` — mid-cycle plan changes split on actual calendar days.
+- `proration.py` — mid-cycle plan changes split on a fixed 30-day billing
+  month.
 - `promo.py` — promo credits stay live for 30 days from issue.
 - `suspension.py` — suspended days are credited back at the daily rate.
 - `lines.py` — 3-9 lines 5% off recurring, 10 or more 10%.
