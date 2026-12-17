@@ -56,8 +56,8 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
 
 ### `app/billing`
 
-- `rating.py` — usage is billed to the exact MB at $0.012/MB overage. No
-  gigabyte rounding.
+- `rating.py` — usage is rated in whole gigabytes, partial gigabytes round up,
+  at $10/GB over the plan allowance.
 - `proration.py` — mid-cycle plan changes split on actual calendar days.
 - `promo.py` — promo credits stay live for 30 days from issue.
 - `suspension.py` — suspended days are credited back at the daily rate.
