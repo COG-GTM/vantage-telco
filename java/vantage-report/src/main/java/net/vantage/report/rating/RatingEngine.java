@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -157,17 +158,24 @@ public final class RatingEngine {
         BigDecimal subtotal = unboundedSubtotal.max(BigDecimal.ZERO);
         addAdjustment(charges, BillingAdjustment.Kind.SUBTOTAL_FLOOR, subtotal.subtract(unboundedSubtotal));
 
-        // The Billing Policy Desk recorded the PST/QST ruling; keep legacy tax until Python PR #59 reaches main.
-        BigDecimal taxable = Money.round(monthlyFee.add(overageCharge));
-        BigDecimal tax = Money.percentOf(taxable, account.getTaxPct());
-        charges.add(new TaxCharge(account.getTaxPct(), taxable, tax));
-
         BigDecimal loyalty = roundInvoiceLine(percent(subtotal, account.getLoyaltyDiscountPct()));
+        String province = account.getProvince().toUpperCase(Locale.ROOT);
+        addTax(charges, "ON".equals(province) ? TaxCharge.Kind.HST : TaxCharge.Kind.GST, subtotal);
+        BigDecimal provincialBase = subtotal.subtract(loyalty).max(BigDecimal.ZERO);
+        if ("BC".equals(province)) {
+            addTax(charges, TaxCharge.Kind.PST, provincialBase);
+        } else if ("QC".equals(province)) {
+            addTax(charges, TaxCharge.Kind.QST, provincialBase);
+        }
         if (loyalty.signum() != 0) {
             charges.add(new LoyaltyCredit(account.getLoyaltyDiscountPct(), loyalty));
         }
 
         return new Invoice(account, period, charges);
+    }
+
+    private static void addTax(List<Charge> charges, TaxCharge.Kind kind, BigDecimal base) {
+        charges.add(new TaxCharge(kind, base, roundInvoiceLine(percent(base, kind.getRatePct()))));
     }
 
     private static BigDecimal proratedPart(BigDecimal monthlyFee, int activeDays) {

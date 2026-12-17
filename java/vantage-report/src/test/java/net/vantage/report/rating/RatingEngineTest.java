@@ -16,6 +16,8 @@ import net.vantage.report.charge.BillingAdjustment;
 import net.vantage.report.charge.Charge;
 import net.vantage.report.charge.LoyaltyCredit;
 import net.vantage.report.charge.OverageCharge;
+import net.vantage.report.charge.TaxCharge;
+import net.vantage.report.model.Account;
 import net.vantage.report.model.Invoice;
 import net.vantage.report.model.UsageRecord;
 import net.vantage.report.pipeline.SeedAccounts;
@@ -88,7 +90,7 @@ public class RatingEngineTest {
         for (Charge charge : invoice.getCharges()) {
             assertFalse(charge instanceof OverageCharge);
         }
-        assertEquals(new BigDecimal("2454.00"), invoice.total());
+        assertEquals(new BigDecimal("2424.00"), invoice.total());
     }
 
     @Test
@@ -102,7 +104,22 @@ public class RatingEngineTest {
         }
         assertTrue("expected a loyalty credit", credit != null);
         assertEquals(new BigDecimal("34.80"), credit.getAmount());
-        assertEquals(new BigDecimal("1197.70"), invoice.total());
+        assertEquals(new BigDecimal("1276.00"), invoice.total());
+    }
+
+    @Test
+    public void provincialTaxHasAZeroFloorButFederalTaxUsesThePreDiscountSubtotal() {
+        Account account = new Account("test", "Test", "TEST", 1, new BigDecimal("150"), "qc",
+                new BigDecimal("10.10"), BigDecimal.ZERO, 0, 1, BigDecimal.ZERO, null, BigDecimal.ZERO, null);
+        Invoice invoice = new RatingEngine(List.of(account)).buildInvoice("test", "2026-07", 0L);
+        TaxCharge gst = (TaxCharge) invoice.getCharges().get(1);
+        TaxCharge qst = (TaxCharge) invoice.getCharges().get(2);
+        assertEquals(TaxCharge.Kind.GST, gst.getKind());
+        assertEquals(new BigDecimal("10.10"), gst.getTaxableBase());
+        assertEquals(new BigDecimal("0.51"), gst.getAmount());
+        assertEquals(TaxCharge.Kind.QST, qst.getKind());
+        assertEquals(0, qst.getTaxableBase().signum());
+        assertEquals(new BigDecimal("0.00"), qst.getAmount());
     }
 
     @Test

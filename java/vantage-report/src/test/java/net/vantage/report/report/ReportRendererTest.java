@@ -87,9 +87,9 @@ public class ReportRendererTest {
                 describer.describe(new PlanFeeCharge("METRO-BURST", new BigDecimal("310.00"))));
         assertEquals("Usage overage: 5 GB at $10.00/GB",
                 describer.describe(new OverageCharge(5L, new BigDecimal("10.00"), new BigDecimal("50.00"))));
-        assertEquals("Sales tax at 6.25% on 100.00",
+        assertEquals("GST at 5% on 100.00",
                 describer.describe(new TaxCharge(
-                        new BigDecimal("6.25"), new BigDecimal("100.00"), new BigDecimal("6.25"))));
+                        TaxCharge.Kind.GST, new BigDecimal("100.00"), new BigDecimal("5.00"))));
         assertEquals("Loyalty credit of 8.0% (of subtotal)",
                 describer.describe(new LoyaltyCredit(new BigDecimal("8.0"), new BigDecimal("8.50"))));
         assertEquals("Proration refund for 10 of 30 days",
@@ -103,6 +103,6 @@ public class ReportRendererTest {
         assertEquals("CREDIT",
                 describer.category(new ProrationAdjustment(10, 30, true, new BigDecimal("25.00"))));
         assertEquals("TAX", describer.category(new TaxCharge(
-                new BigDecimal("6.25"), new BigDecimal("100.00"), new BigDecimal("6.25"))));
+                TaxCharge.Kind.GST, new BigDecimal("100.00"), new BigDecimal("5.00"))));
     }
 }

@@ -18,8 +18,6 @@ import net.vantage.report.model.UsageRecord;
 /** The same local seed files read by app/billing. */
 public final class SeedAccounts {
 
-    private static final BigDecimal LEGACY_TAX_PCT = new BigDecimal("6.25");
-
     private SeedAccounts() {
         throw new AssertionError("no instances");
     }
@@ -33,7 +31,7 @@ public final class SeedAccounts {
                 .map(row -> new Account(
                         row.get("account_id"), row.get("legal_name"), row.get("plan_code"),
                         Integer.parseInt(row.get("included_gb")), new BigDecimal(row.get("loyalty_discount_pct")),
-                        LEGACY_TAX_PCT, new BigDecimal(row.get("plan_monthly_fee")),
+                        value(row, "province", ""), new BigDecimal(row.get("plan_monthly_fee")),
                         new BigDecimal(value(row, "previous_plan_fee", "0")),
                         Integer.parseInt(value(row, "plan_change_day", "0")),
                         Integer.parseInt(value(row, "line_count", "1")),

@@ -29,7 +29,7 @@ public class JulyBillingParityTest {
     private static final String PERIOD = "2026-07";
 
     @Test
-    public void everyJulyAccountMatchesPythonBeforeTax() throws Exception {
+    public void everyJulyAccountMatchesPython() throws Exception {
         Path seed = SeedAccounts.findSeedDirectory();
         List<UsageRecord> usage = SeedAccounts.loadUsage(seed);
         RatingEngine engine = new RatingEngine(SeedAccounts.load(seed));
@@ -42,9 +42,10 @@ public class JulyBillingParityTest {
         assertEquals(1, engine.unlinked(julyUsage).size());
         assertEquals(200, invoices.size());
         try (BufferedReader fixture = new BufferedReader(new InputStreamReader(
-                getClass().getResourceAsStream("/july-non-policy-parity.csv"), StandardCharsets.UTF_8))) {
+                getClass().getResourceAsStream("/july-billing-parity.csv"), StandardCharsets.UTF_8))) {
             assertEquals("account_id,usage_mb,included_gb,overage_mb,overage_charges,plan_charge,line_discount,"
-                    + "recurring,late_fee,subtotal,loyalty_discount,total_before_tax,promo_credit,suspension_credit",
+                    + "recurring,late_fee,subtotal,loyalty_discount,total_before_tax,promo_credit,suspension_credit,"
+                    + "federal_tax_label,federal_tax,provincial_tax_label,provincial_tax,invoice_total",
                     fixture.readLine());
             for (String row; (row = fixture.readLine()) != null; ) {
                 String[] fields = row.split(",");
@@ -76,6 +77,16 @@ public class JulyBillingParityTest {
                 assertMoney(id, "promo credit", fields[12],
                         adjustment(charges, BillingAdjustment.Kind.PROMO_CREDIT).negate());
                 assertMoney(id, "suspension credit (not charged as an adjustment)", fields[13], BigDecimal.ZERO);
+                List<TaxCharge> taxes = charges.stream().filter(TaxCharge.class::isInstance)
+                        .map(TaxCharge.class::cast).collect(Collectors.toList());
+                assertEquals(id + " tax line count", fields[16].isEmpty() ? 1 : 2, taxes.size());
+                assertEquals(id + " federal tax label", fields[14], taxes.get(0).getCode());
+                assertMoney(id, "federal tax", fields[15], taxes.get(0).getAmount());
+                if (!fields[16].isEmpty()) {
+                    assertEquals(id + " provincial tax label", fields[16], taxes.get(1).getCode());
+                }
+                assertMoney(id, "provincial tax", fields[17], taxes.size() == 2 ? taxes.get(1).getAmount() : BigDecimal.ZERO);
+                assertMoney(id, "invoice total", fields[18], invoice.total());
             }
         }
         assertEquals("unexpected July accounts", 0, invoices.size());

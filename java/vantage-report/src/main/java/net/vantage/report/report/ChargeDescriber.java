@@ -27,7 +27,7 @@ public final class ChargeDescriber {
                     + overage.getRatePerGb().toPlainString() + "/GB";
         } else if (charge instanceof TaxCharge) {
             TaxCharge tax = (TaxCharge) charge;
-            return "Sales tax at " + tax.getRatePct().toPlainString() + "% on "
+            return tax.getKind() + " at " + tax.getKind().getRatePct().toPlainString() + "% on "
                     + tax.getTaxableBase().toPlainString();
         } else if (charge instanceof LoyaltyCredit) {
             LoyaltyCredit credit = (LoyaltyCredit) charge;

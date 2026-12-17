@@ -11,6 +11,7 @@ FIELDS = (
     "account_id", "usage_mb", "included_gb", "overage_mb", "overage_charges",
     "plan_charge", "line_discount", "recurring", "late_fee", "subtotal", "loyalty_discount", "total_before_tax",
     "promo_credit", "suspension_credit",
+    "federal_tax_label", "federal_tax", "provincial_tax_label", "provincial_tax", "invoice_total",
 )
 
 
@@ -22,7 +23,7 @@ def main():
     from app.billing.invoices import accounts, build_invoice, usage_records
 
     terms = {row["account_id"]: row for row in accounts()}
-    target = Path(__file__).resolve().parents[1] / "resources" / "july-non-policy-parity.csv"
+    target = Path(__file__).resolve().parents[1] / "resources" / "july-billing-parity.csv"
     with target.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, FIELDS, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
