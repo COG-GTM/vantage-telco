@@ -29,6 +29,10 @@ def test_proration_rounds_each_part_to_cents():
     assert prorated_plan_charge(Decimal("100"), Decimal("200"), 2, "2026-07") == Decimal("103.34")
 
 
+def test_change_on_day_31_charges_only_the_previous_plan():
+    assert prorated_plan_charge(Decimal("310"), Decimal("620"), 31, "2026-07") == Decimal("620.00")
+
+
 def test_proration_half_cent_rounds_up():
     # 380.05/30 * 27 is 342.045.
     assert prorated_plan_charge(Decimal("380.05"), Decimal("0"), 4, "2026-07") == Decimal("342.05")
