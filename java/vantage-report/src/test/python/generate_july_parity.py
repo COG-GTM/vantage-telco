@@ -1,6 +1,7 @@
 """Regenerate the July parity fixture from the repo root with PYTHONPATH=."""
 
 import csv
+import os
 from pathlib import Path
 
 from app.billing.invoices import accounts, build_invoice, usage_records
@@ -13,6 +14,9 @@ FIELDS = (
 
 
 def main():
+    if "MONGO_URI" in os.environ:
+        raise SystemExit("Unset MONGO_URI before generating the July fixture from local seed data.")
+
     # Tax/total are excluded. Disable the two blocked credits in the oracle
     # so they do not indirectly affect the tested subtotal and loyalty lines.
     terms = {
