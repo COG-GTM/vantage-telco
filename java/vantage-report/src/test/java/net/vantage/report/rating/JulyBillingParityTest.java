@@ -29,7 +29,7 @@ public class JulyBillingParityTest {
     private static final String PERIOD = "2026-07";
 
     @Test
-    public void everyJulyAccountMatchesPythonOnNonPolicyInvoiceComponents() throws Exception {
+    public void everyJulyAccountMatchesPythonBeforeTax() throws Exception {
         Path seed = SeedAccounts.findSeedDirectory();
         List<UsageRecord> usage = SeedAccounts.loadUsage(seed);
         RatingEngine engine = new RatingEngine(SeedAccounts.load(seed));
@@ -44,7 +44,8 @@ public class JulyBillingParityTest {
         try (BufferedReader fixture = new BufferedReader(new InputStreamReader(
                 getClass().getResourceAsStream("/july-non-policy-parity.csv"), StandardCharsets.UTF_8))) {
             assertEquals("account_id,usage_mb,included_gb,overage_mb,overage_charges,plan_charge,line_discount,"
-                    + "recurring,late_fee,subtotal,loyalty_discount,total_before_tax,promo_credit", fixture.readLine());
+                    + "recurring,late_fee,subtotal,loyalty_discount,total_before_tax,promo_credit,suspension_credit",
+                    fixture.readLine());
             for (String row; (row = fixture.readLine()) != null; ) {
                 String[] fields = row.split(",");
                 String id = fields[0];
@@ -67,13 +68,14 @@ public class JulyBillingParityTest {
                 BigDecimal subtotal = charges.stream()
                         .filter(charge -> !(charge instanceof TaxCharge) && !(charge instanceof LoyaltyCredit))
                         .map(Charge::signedAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-                assertMoney(id, "subtotal (excluding suspension)", fields[9], subtotal);
-                assertMoney(id, "loyalty (excluding suspension)", fields[10],
+                assertMoney(id, "subtotal", fields[9], subtotal);
+                assertMoney(id, "loyalty", fields[10],
                         signed(charges, LoyaltyCredit.class).negate());
-                assertMoney(id, "invoice total excluding tax and suspension", fields[11],
+                assertMoney(id, "invoice total excluding tax", fields[11],
                         invoice.total().subtract(signed(charges, TaxCharge.class)));
                 assertMoney(id, "promo credit", fields[12],
                         adjustment(charges, BillingAdjustment.Kind.PROMO_CREDIT).negate());
+                assertMoney(id, "suspension credit (not charged as an adjustment)", fields[13], BigDecimal.ZERO);
             }
         }
         assertEquals("unexpected July accounts", 0, invoices.size());

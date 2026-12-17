@@ -150,7 +150,7 @@ public final class RatingEngine {
             addAdjustment(charges, BillingAdjustment.Kind.PROMO_CREDIT, promo);
         }
 
-        // The Billing Policy Desk recorded the suspension ruling; wait for Python PR #60 to reach main.
+        // Suspensions are billed in full; there is no partial-month credit.
         BigDecimal unboundedSubtotal = planCharge.subtract(lineDiscount, BILLING_PRECISION)
                 .add(overageCharge, BILLING_PRECISION).add(lateFee, BILLING_PRECISION)
                 .subtract(promo, BILLING_PRECISION);
