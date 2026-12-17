@@ -37,7 +37,8 @@ public final class SeedAccounts {
                         new BigDecimal(value(row, "previous_plan_fee", "0")),
                         Integer.parseInt(value(row, "plan_change_day", "0")),
                         Integer.parseInt(value(row, "line_count", "1")),
-                        new BigDecimal(value(row, "prior_balance", "0")), date(row, "prior_due_date")))
+                        new BigDecimal(value(row, "prior_balance", "0")), date(row, "prior_due_date"),
+                        new BigDecimal(value(row, "promo_credit_amount", "0")), date(row, "promo_issued_on")))
                 .collect(Collectors.toUnmodifiableList());
     }
 

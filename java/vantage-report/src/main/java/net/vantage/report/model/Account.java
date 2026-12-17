@@ -24,6 +24,8 @@ public final class Account {
     private final int lineCount;
     private final BigDecimal priorBalance;
     private final LocalDate priorDueDate;
+    private final BigDecimal promoCreditAmount;
+    private final LocalDate promoIssuedOn;
 
     public Account(
             String accountId,
@@ -37,7 +39,9 @@ public final class Account {
             int planChangeDay,
             int lineCount,
             BigDecimal priorBalance,
-            LocalDate priorDueDate) {
+            LocalDate priorDueDate,
+            BigDecimal promoCreditAmount,
+            LocalDate promoIssuedOn) {
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.legalName = Objects.requireNonNull(legalName, "legalName");
         this.planCode = Objects.requireNonNull(planCode, "planCode");
@@ -53,6 +57,8 @@ public final class Account {
         this.lineCount = lineCount;
         this.priorBalance = Objects.requireNonNull(priorBalance, "priorBalance");
         this.priorDueDate = priorDueDate;
+        this.promoCreditAmount = Objects.requireNonNull(promoCreditAmount, "promoCreditAmount");
+        this.promoIssuedOn = promoIssuedOn;
     }
 
     public String getAccountId() {
@@ -103,6 +109,14 @@ public final class Account {
         return priorDueDate;
     }
 
+    public BigDecimal getPromoCreditAmount() {
+        return promoCreditAmount;
+    }
+
+    public LocalDate getPromoIssuedOn() {
+        return promoIssuedOn;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -123,7 +137,9 @@ public final class Account {
                 && planChangeDay == that.planChangeDay
                 && lineCount == that.lineCount
                 && priorBalance.compareTo(that.priorBalance) == 0
-                && Objects.equals(priorDueDate, that.priorDueDate);
+                && Objects.equals(priorDueDate, that.priorDueDate)
+                && promoCreditAmount.compareTo(that.promoCreditAmount) == 0
+                && Objects.equals(promoIssuedOn, that.promoIssuedOn);
     }
 
     @Override

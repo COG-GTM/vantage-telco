@@ -7,6 +7,7 @@ public final class BillingAdjustment extends Charge {
 
     public enum Kind {
         MULTI_LINE_DISCOUNT("Multi-line discount", true),
+        PROMO_CREDIT("Promotional credit", true),
         LATE_FEE("Late fee", false),
         SUBTOTAL_FLOOR("Subtotal floor", false);
 

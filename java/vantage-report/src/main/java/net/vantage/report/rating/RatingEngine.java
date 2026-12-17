@@ -143,9 +143,17 @@ public final class RatingEngine {
             addAdjustment(charges, BillingAdjustment.Kind.LATE_FEE, lateFee);
         }
 
-        // Billing Policy Desk rulings are recorded; promo and suspension wait for Python PRs #60 and #61 to reach main.
+        BigDecimal promo = BigDecimal.ZERO;
+        if (account.getPromoCreditAmount().signum() > 0 && account.getPromoIssuedOn() != null
+                && cycle.equals(YearMonth.from(account.getPromoIssuedOn()))) {
+            promo = roundInvoiceLine(account.getPromoCreditAmount());
+            addAdjustment(charges, BillingAdjustment.Kind.PROMO_CREDIT, promo);
+        }
+
+        // The Billing Policy Desk recorded the suspension ruling; wait for Python PR #60 to reach main.
         BigDecimal unboundedSubtotal = planCharge.subtract(lineDiscount, BILLING_PRECISION)
-                .add(overageCharge, BILLING_PRECISION).add(lateFee, BILLING_PRECISION);
+                .add(overageCharge, BILLING_PRECISION).add(lateFee, BILLING_PRECISION)
+                .subtract(promo, BILLING_PRECISION);
         BigDecimal subtotal = unboundedSubtotal.max(BigDecimal.ZERO);
         addAdjustment(charges, BillingAdjustment.Kind.SUBTOTAL_FLOOR, subtotal.subtract(unboundedSubtotal));
 

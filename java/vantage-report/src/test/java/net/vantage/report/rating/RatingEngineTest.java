@@ -12,6 +12,7 @@ import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
 
+import net.vantage.report.charge.BillingAdjustment;
 import net.vantage.report.charge.Charge;
 import net.vantage.report.charge.LoyaltyCredit;
 import net.vantage.report.charge.OverageCharge;
@@ -49,6 +50,20 @@ public class RatingEngineTest {
         assertEquals(new BigDecimal("0.51"), RatingEngine.roundInvoiceLine(new BigDecimal("0.505")));
         assertEquals(new BigDecimal("1.00"), RatingEngine.roundInvoiceLine(new BigDecimal("1.005")));
         assertEquals(new BigDecimal("-1.12"), RatingEngine.roundInvoiceLine(new BigDecimal("-1.125")));
+    }
+
+    @Test
+    public void promoAppliesOnlyInItsIssueYearAndMonth() {
+        String accountId = "VANTAGE-BILL-70039";
+        Invoice july = engine.buildInvoice(accountId, "2026-07", 0L);
+        Charge credit = july.getCharges().stream().filter(c -> c.getCode().equals("PROMO-CREDIT"))
+                .findFirst().orElseThrow();
+        assertEquals(new BigDecimal("-120.00"), credit.signedAmount());
+        assertEquals(BillingAdjustment.Kind.PROMO_CREDIT, ((BillingAdjustment) credit).getKind());
+        for (String period : Arrays.asList("2026-06", "2026-08", "2027-07")) {
+            assertFalse(engine.buildInvoice(accountId, period, 0L).getCharges().stream()
+                    .anyMatch(c -> c.getCode().equals("PROMO-CREDIT")));
+        }
     }
 
     @Test
