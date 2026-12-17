@@ -44,6 +44,7 @@ public class ReportRendererTest {
         Invoice invoice = engine.buildInvoice("VANTAGE-BILL-88213", "2026-07", 1024L * 3001L);
         String rendered = renderer.renderInvoice(invoice);
         assertTrue(rendered.contains("-$"));
+        assertTrue(rendered.contains("Proration refund for 3 of 30 days"));
     }
 
     @Test

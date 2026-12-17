@@ -120,7 +120,7 @@ public final class RatingEngine {
                 .add(proratedPart(monthlyFee, newDays));
         BigDecimal delta = planCharge.subtract(monthlyFee);
         if (delta.signum() != 0) {
-            charges.add(new ProrationAdjustment(newDays, BILLING_MONTH_DAYS, delta.signum() < 0, delta.abs()));
+            charges.add(new ProrationAdjustment(oldDays, BILLING_MONTH_DAYS, delta.signum() < 0, delta.abs()));
         }
 
         int linePct = account.getLineCount() >= 10 ? 10 : account.getLineCount() >= 3 ? 5 : 0;
