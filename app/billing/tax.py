@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Dict
 
+from app.billing.rating import money
+
 
 @dataclass(frozen=True)
 class TaxRates:
@@ -38,7 +40,7 @@ def rates_for_province(province: str) -> TaxRates:
 
 
 def federal_tax(pre_discount_amount: Decimal, rates: TaxRates) -> Decimal:
-    return Decimal(pre_discount_amount) * rates.federal_pct / Decimal(100)
+    return money(float(pre_discount_amount) * float(rates.federal_pct) / 100.0)
 
 
 def provincial_tax(pre_discount_amount: Decimal, discount: Decimal, rates: TaxRates) -> Decimal:
@@ -46,4 +48,4 @@ def provincial_tax(pre_discount_amount: Decimal, discount: Decimal, rates: TaxRa
     if rates.provincial_pct <= 0:
         return Decimal("0")
     base = max(Decimal(pre_discount_amount) - Decimal(discount), Decimal("0"))
-    return base * rates.provincial_pct / Decimal(100)
+    return money(float(base) * float(rates.provincial_pct) / 100.0)

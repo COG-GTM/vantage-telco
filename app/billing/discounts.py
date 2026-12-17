@@ -12,7 +12,7 @@ from app.billing.rating import money
 
 
 def loyalty_discount(amount: Decimal, loyalty_pct: float) -> Decimal:
-    return Decimal(amount) * Decimal(str(loyalty_pct)) / Decimal(100)
+    return money(float(amount) * float(loyalty_pct) / 100.0)
 
 
 def apply_loyalty(amount: Decimal, loyalty_pct: float) -> Decimal:

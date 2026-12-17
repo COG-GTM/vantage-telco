@@ -10,6 +10,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
+from app.billing.rating import money
+
 
 def promo_is_live(issued_on: Optional[str], period: str) -> bool:
     if not issued_on:
@@ -23,4 +25,4 @@ def promo_credit(amount: Decimal, issued_on: Optional[str], period: str) -> Deci
     amount = Decimal(amount)
     if amount <= 0 or not promo_is_live(issued_on, period):
         return Decimal("0")
-    return amount
+    return money(amount)

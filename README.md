@@ -72,8 +72,10 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
 - `invoices.py` — invoice construction, plus `unlinked_usage()` for usage that
   was mediated without a billing account.
 
-Charges are carried as `Decimal` at full precision and rounded once, at the
-invoice total. Provinces billed: BC, AB, ON, QC.
+Every charge line is rounded to cents as it is produced and the invoice total
+is the sum of the rounded lines. Lines are rounded in binary double, as the
+Meridian register does, so the two systems agree to the cent (see
+`rating.money`). Provinces billed: BC, AB, ON, QC.
 
 Endpoints: `GET /billing/invoices`, `GET /billing/usage-summary`. The invoice
 register page is `GET /dashboard/billing` (filter by `period`, `account_id` or

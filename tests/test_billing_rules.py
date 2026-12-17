@@ -17,6 +17,23 @@ def test_proration_uses_a_thirty_day_billing_month():
     assert prorated_plan_charge(Decimal("300"), Decimal("600"), 31, "2026-07") == Decimal("600")
 
 
+def test_each_proration_part_is_rounded_to_cents():
+    # 100/30*10 = 33.33 and 200/30*20 = 133.33, summed after rounding.
+    assert prorated_plan_charge(Decimal("200"), Decimal("100"), 11, "2026-07") == Decimal("166.66")
+
+
+def test_charge_lines_are_rounded_as_they_are_produced():
+    assert multi_line_discount(Decimal("333.33"), 3) == Decimal("16.67")
+    assert late_fee(Decimal("333"), "2026-06-01", "2026-07") == Decimal("5.00")
+    assert federal_tax(Decimal("33.30"), rates_for_province("ON")) == Decimal("4.33")
+    assert provincial_tax(Decimal("33.33"), Decimal("0"), rates_for_province("QC")) == Decimal("3.32")
+
+
+def test_rounding_follows_the_binary_double_register():
+    # 143.325 on paper; the double product sits just under the half cent.
+    assert federal_tax(Decimal("1102.50"), rates_for_province("ON")) == Decimal("143.32")
+
+
 def test_proration_of_a_full_month_is_the_plan_fee():
     assert prorated_plan_charge(Decimal("640"), Decimal("0"), 0, "2026-07") == Decimal("640")
 
@@ -90,7 +107,7 @@ def test_invoice_carries_province_and_tax_lines():
         + Decimal(str(invoice["federal_tax"]))
         + Decimal(str(invoice["provincial_tax"]))
     )
-    assert abs(Decimal(str(invoice["invoice_total"])) - expected) <= Decimal("0.01")
+    assert Decimal(str(invoice["invoice_total"])) == expected
 
 
 def test_fixture_book_covers_every_province():
