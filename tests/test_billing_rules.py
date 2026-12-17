@@ -35,10 +35,10 @@ def test_promo_credit_expires_after_thirty_days():
     assert promo_credit(Decimal("120"), "2026-05-20", "2026-07") == Decimal("0")
 
 
-def test_suspended_days_are_credited_back():
+def test_suspended_days_stay_billed():
     days = suspended_days(10, 14)
     assert days == 5
-    assert suspension_credit(Decimal("620"), 10, 14, "2026-07") == Decimal("620") / 31 * 5
+    assert suspension_credit(Decimal("620"), 10, 14, "2026-07") == Decimal("0")
 
 
 def test_no_suspension_means_no_credit():
