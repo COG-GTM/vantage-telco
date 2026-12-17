@@ -18,7 +18,6 @@ import net.vantage.report.charge.OverageCharge;
 import net.vantage.report.model.Invoice;
 import net.vantage.report.model.UsageRecord;
 import net.vantage.report.pipeline.SeedAccounts;
-import net.vantage.report.util.Money;
 
 public class RatingEngineTest {
 
@@ -37,8 +36,19 @@ public class RatingEngineTest {
     }
 
     @Test
-    public void overageIsRatedAtTwelveTenthsOfACentPerMegabyte() {
-        assertEquals(new BigDecimal("12.00"), engine.rateOverage(1024L * 1000L + 1000L, 1000));
+    public void overageIsRatedAtTenDollarsPerStartedGigabyte() {
+        long allowance = 1024L * 1000L;
+        assertEquals(new BigDecimal("0.00"), engine.rateOverage(allowance, 1000));
+        assertEquals(new BigDecimal("10.00"), engine.rateOverage(allowance + 1L, 1000));
+        assertEquals(new BigDecimal("10.00"), engine.rateOverage(allowance + 1024L, 1000));
+        assertEquals(new BigDecimal("20.00"), engine.rateOverage(allowance + 1025L, 1000));
+    }
+
+    @Test
+    public void invoiceLinesUseBinaryFloatingPointAndTiesTowardPositiveInfinity() {
+        assertEquals(new BigDecimal("0.51"), RatingEngine.roundInvoiceLine(new BigDecimal("0.505")));
+        assertEquals(new BigDecimal("1.00"), RatingEngine.roundInvoiceLine(new BigDecimal("1.005")));
+        assertEquals(new BigDecimal("-1.12"), RatingEngine.roundInvoiceLine(new BigDecimal("-1.125")));
     }
 
     @Test
@@ -76,8 +86,8 @@ public class RatingEngineTest {
             }
         }
         assertTrue("expected a loyalty credit", credit != null);
-        assertEquals(new BigDecimal("34.87"), Money.round(credit.getAmount()));
-        assertEquals(new BigDecimal("1200.06"), invoice.total());
+        assertEquals(new BigDecimal("34.80"), credit.getAmount());
+        assertEquals(new BigDecimal("1197.70"), invoice.total());
     }
 
     @Test

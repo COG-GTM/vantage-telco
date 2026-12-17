@@ -23,8 +23,8 @@ public final class ChargeDescriber {
             return "Monthly plan fee (" + fee.getPlanCode() + ")";
         } else if (charge instanceof OverageCharge) {
             OverageCharge overage = (OverageCharge) charge;
-            return "Usage overage: " + overage.getOverageMb() + " MB at "
-                    + overage.getRatePerMb().toPlainString() + "/MB";
+            return "Usage overage: " + overage.getOverageGb() + " GB at $"
+                    + overage.getRatePerGb().toPlainString() + "/GB";
         } else if (charge instanceof TaxCharge) {
             TaxCharge tax = (TaxCharge) charge;
             return "Sales tax at " + tax.getRatePct().toPlainString() + "% on "

@@ -34,7 +34,7 @@ public class ReportRendererTest {
         assertTrue(rendered.startsWith("VANTAGE NETWORK SERVICES\n"));
         assertTrue(rendered.contains("Account:  VANTAGE-BILL-70013"));
         assertTrue(rendered.contains("Customer: Cedar Point Health Systems"));
-        assertTrue(rendered.contains("Usage overage: 1024 MB at 0.012/MB"));
+        assertTrue(rendered.contains("Usage overage: 1 GB at $10.00/GB"));
         assertTrue(rendered.contains("Loyalty credit of 3.0% (of subtotal)"));
         assertTrue(rendered.trim().endsWith(invoice.total().toPlainString()));
     }
@@ -85,8 +85,8 @@ public class ReportRendererTest {
     public void describerCoversEveryChargeType() {
         assertEquals("Monthly plan fee (METRO-BURST)",
                 describer.describe(new PlanFeeCharge("METRO-BURST", new BigDecimal("310.00"))));
-        assertEquals("Usage overage: 5 MB at 0.012/MB",
-                describer.describe(new OverageCharge(5L, new BigDecimal("0.012"), new BigDecimal("0.06"))));
+        assertEquals("Usage overage: 5 GB at $10.00/GB",
+                describer.describe(new OverageCharge(5L, new BigDecimal("10.00"), new BigDecimal("50.00"))));
         assertEquals("Sales tax at 6.25% on 100.00",
                 describer.describe(new TaxCharge(
                         new BigDecimal("6.25"), new BigDecimal("100.00"), new BigDecimal("6.25"))));

@@ -24,7 +24,6 @@ import net.vantage.report.charge.TaxCharge;
 import net.vantage.report.model.Invoice;
 import net.vantage.report.model.UsageRecord;
 import net.vantage.report.pipeline.SeedAccounts;
-import net.vantage.report.util.Money;
 
 public class JulyBillingParityTest {
     private static final String PERIOD = "2026-07";
@@ -45,7 +44,7 @@ public class JulyBillingParityTest {
         try (BufferedReader fixture = new BufferedReader(new InputStreamReader(
                 getClass().getResourceAsStream("/july-non-policy-parity.csv"), StandardCharsets.UTF_8))) {
             assertEquals("account_id,usage_mb,included_gb,overage_mb,overage_charges,plan_charge,line_discount,"
-                    + "recurring,late_fee,subtotal,loyalty_discount", fixture.readLine());
+                    + "recurring,late_fee,subtotal,loyalty_discount,total_before_tax", fixture.readLine());
             for (String row; (row = fixture.readLine()) != null; ) {
                 String[] fields = row.split(",");
                 String id = fields[0];
@@ -71,13 +70,16 @@ public class JulyBillingParityTest {
                 assertMoney(id, "subtotal (excluding blocked credits)", fields[9], subtotal);
                 assertMoney(id, "loyalty (excluding blocked credits)", fields[10],
                         signed(charges, LoyaltyCredit.class).negate());
+                assertMoney(id, "invoice total excluding tax and blocked credits", fields[11],
+                        invoice.total().subtract(signed(charges, TaxCharge.class)));
             }
         }
         assertEquals("unexpected July accounts", 0, invoices.size());
     }
 
     private static void assertMoney(String id, String component, String expected, BigDecimal actual) {
-        assertEquals(id + " " + component, Money.round(new BigDecimal(expected)), Money.round(actual));
+        assertEquals(id + " " + component + " (actual: " + actual + ")", 0,
+                new BigDecimal(expected).compareTo(actual));
     }
 
     private static BigDecimal signed(List<Charge> charges, Class<? extends Charge> type) {

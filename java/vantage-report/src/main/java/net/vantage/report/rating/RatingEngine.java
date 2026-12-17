@@ -30,11 +30,11 @@ import net.vantage.report.util.Pair;
 /**
  * Rates mediated usage into invoices.
  *
- * <p>Usage is rated to the exact megabyte and loyalty is based on the subtotal.
+ * <p>Usage is rated in whole or partial gigabytes and loyalty is based on the subtotal.
  */
 public final class RatingEngine {
 
-    public static final BigDecimal OVERAGE_RATE_PER_MB = new BigDecimal("0.012");
+    public static final BigDecimal OVERAGE_RATE_PER_GB = new BigDecimal("10.00");
     public static final long MB_PER_GB = 1024L;
 
     private static final MathContext BILLING_PRECISION = new MathContext(28, RoundingMode.HALF_EVEN);
@@ -58,8 +58,16 @@ public final class RatingEngine {
     }
 
     public BigDecimal rateOverage(long usageMb, int includedGb) {
-        long overage = overageMb(usageMb, includedGb);
-        return Money.round(BigDecimal.valueOf(overage).multiply(OVERAGE_RATE_PER_MB));
+        return overageCharge(overageGb(usageMb, includedGb));
+    }
+
+    private static long overageGb(long usageMb, int includedGb) {
+        long roundedGb = usageMb / MB_PER_GB + (usageMb % MB_PER_GB == 0 ? 0L : 1L);
+        return Math.max(roundedGb - includedGb, 0L);
+    }
+
+    private static BigDecimal overageCharge(long overageGb) {
+        return BigDecimal.valueOf(overageGb).multiply(OVERAGE_RATE_PER_GB);
     }
 
     /** Sums usage per account, dropping records that have no billing account. */
@@ -104,33 +112,34 @@ public final class RatingEngine {
 
         List<Charge> charges = new ArrayList<Charge>();
         BigDecimal monthlyFee = account.getMonthlyFee();
-        charges.add(new PlanFeeCharge(account.getPlanCode(), monthlyFee));
+        BigDecimal displayedFee = roundInvoiceLine(monthlyFee);
+        charges.add(new PlanFeeCharge(account.getPlanCode(), displayedFee));
 
-        long overage = overageMb(usageMb, account.getIncludedGb());
-        BigDecimal overageCharge = rateOverage(usageMb, account.getIncludedGb());
+        long overage = overageGb(usageMb, account.getIncludedGb());
+        BigDecimal overageCharge = overageCharge(overage);
         if (overage > 0L) {
-            charges.add(new OverageCharge(overage, OVERAGE_RATE_PER_MB, overageCharge));
+            charges.add(new OverageCharge(overage, OVERAGE_RATE_PER_GB, overageCharge));
         }
 
         YearMonth cycle = YearMonth.parse(period);
         int oldDays = account.getPlanChangeDay() <= 0 ? 0
                 : Math.min(account.getPlanChangeDay() - 1, BILLING_MONTH_DAYS);
         int newDays = BILLING_MONTH_DAYS - oldDays;
-        BigDecimal planCharge = proratedPart(account.getPreviousMonthlyFee(), oldDays)
-                .add(proratedPart(monthlyFee, newDays));
-        BigDecimal delta = planCharge.subtract(monthlyFee);
+        BigDecimal planCharge = roundInvoiceLine(proratedPart(account.getPreviousMonthlyFee(), oldDays)
+                .add(proratedPart(monthlyFee, newDays)));
+        BigDecimal delta = planCharge.subtract(displayedFee);
         if (delta.signum() != 0) {
             charges.add(new ProrationAdjustment(oldDays, BILLING_MONTH_DAYS, delta.signum() < 0, delta.abs()));
         }
 
         int linePct = account.getLineCount() >= 10 ? 10 : account.getLineCount() >= 3 ? 5 : 0;
-        BigDecimal lineDiscount = percent(planCharge, BigDecimal.valueOf(linePct));
+        BigDecimal lineDiscount = roundInvoiceLine(percent(planCharge, BigDecimal.valueOf(linePct)));
         addAdjustment(charges, BillingAdjustment.Kind.MULTI_LINE_DISCOUNT, lineDiscount);
 
         BigDecimal lateFee = BigDecimal.ZERO;
         if (account.getPriorBalance().signum() > 0 && account.getPriorDueDate() != null
                 && ChronoUnit.DAYS.between(account.getPriorDueDate(), cycle.atDay(1)) > 10) {
-            lateFee = percent(account.getPriorBalance(), LATE_FEE_PCT);
+            lateFee = roundInvoiceLine(percent(account.getPriorBalance(), LATE_FEE_PCT));
             addAdjustment(charges, BillingAdjustment.Kind.LATE_FEE, lateFee);
         }
 
@@ -145,7 +154,7 @@ public final class RatingEngine {
         BigDecimal tax = Money.percentOf(taxable, account.getTaxPct());
         charges.add(new TaxCharge(account.getTaxPct(), taxable, tax));
 
-        BigDecimal loyalty = percent(subtotal, account.getLoyaltyDiscountPct());
+        BigDecimal loyalty = roundInvoiceLine(percent(subtotal, account.getLoyaltyDiscountPct()));
         if (loyalty.signum() != 0) {
             charges.add(new LoyaltyCredit(account.getLoyaltyDiscountPct(), loyalty));
         }
@@ -156,6 +165,10 @@ public final class RatingEngine {
     private static BigDecimal proratedPart(BigDecimal monthlyFee, int activeDays) {
         double amount = monthlyFee.doubleValue() / BILLING_MONTH_DAYS * activeDays;
         return Money.round(BigDecimal.valueOf(Math.floor(amount * 100.0 + 0.5) / 100.0));
+    }
+
+    static BigDecimal roundInvoiceLine(BigDecimal amount) {
+        return BigDecimal.valueOf(Math.floor(amount.doubleValue() * 100.0 + 0.5)).movePointLeft(2).setScale(2);
     }
 
     private static BigDecimal percent(BigDecimal amount, BigDecimal pct) {
