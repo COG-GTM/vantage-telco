@@ -56,21 +56,30 @@ Devices flagged `external_bgp` are customer-facing and must not be renumbered.
 
 ### `app/billing`
 
-- `rating.py` — usage is billed to the exact MB at $0.012/MB overage. No
-  gigabyte rounding.
-- `proration.py` — mid-cycle plan changes split on actual calendar days.
-- `promo.py` — promo credits stay live for 30 days from issue.
-- `suspension.py` — suspended days are credited back at the daily rate.
+- `rating.py` — overage costs $10 per whole or partial GB beyond the plan
+  allowance (1 GB = 1,024 MB). Reported overage is still measured in exact MB.
+- `proration.py` — mid-cycle plan changes use a fixed 30-day billing month.
+  The old plan applies before the change day and the new plan from that day
+  through day 30. Each portion is rounded to cents before they are added.
+- `promo.py` — promo credits apply only in the billing cycle matching the
+  issue month and year; they do not roll over.
+- `suspension.py` — suspended days stay billable; suspension does not earn a
+  credit.
 - `lines.py` — 3-9 lines 5% off recurring, 10 or more 10%.
 - `latefee.py` — 10 days grace after the due date, then 1.5% of the balance.
-- `tax.py` — GST/HST/PST/QST, all assessed on the pre-discount subtotal.
-- `discounts.py` — the loyalty credit comes off the subtotal and does not change
-  the tax base.
+- `tax.py` — GST and HST use the subtotal before the loyalty discount. PST
+  and QST use the subtotal after the loyalty discount, with a minimum tax
+  base of zero.
+- `discounts.py` — the loyalty credit is calculated as a percentage of the
+  subtotal and deducted from it.
 - `invoices.py` — invoice construction, plus `unlinked_usage()` for usage that
   was mediated without a billing account.
 
-Charges are carried as `Decimal` at full precision and rounded once, at the
-invoice total. Provinces billed: BC, AB, ON, QC.
+Invoice lines are rounded to cents before they are used to calculate other
+lines or totals. For line rounding, the invoice builder uses Meridian's
+floating-point calculation: `floor(amount * 100 + 0.5) / 100`. The total is
+the subtotal less the rounded loyalty discount, plus the rounded tax lines.
+Provinces billed: BC, AB, ON, QC.
 
 Endpoints: `GET /billing/invoices`, `GET /billing/usage-summary`. The invoice
 register page is `GET /dashboard/billing` (filter by `period`, `account_id` or
@@ -108,9 +117,7 @@ addressing/reference integrity, and the HTTP surface.
 
 The archived invoice artifacts the NOC keeps per cycle are rendered by a
 separate Maven module in `java/vantage-report`, built and run on Java 11. It
-re-implements the rating rules in `app/billing` (exact-MB overage, tax on the
-pre-discount subtotal, loyalty credit applied post-tax) and renders each
-invoice as plain text plus a per-charge CSV.
+renders each invoice as plain text plus a per-charge CSV.
 
 ```bash
 cd java/vantage-report

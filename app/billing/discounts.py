@@ -1,7 +1,8 @@
 """Loyalty credit.
 
-The loyalty discount comes off the subtotal. It does not change the base the
-tax is assessed on — see ``app/billing/tax.py``.
+The loyalty discount comes off the subtotal. GST and HST use the subtotal
+before the discount; PST and QST use the subtotal after the discount, with a
+minimum base of zero — see ``app/billing/tax.py``.
 """
 
 from __future__ import annotations

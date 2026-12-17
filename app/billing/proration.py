@@ -4,8 +4,6 @@ The billing month is 30 days, whatever the calendar says, matching Meridian's
 register. Each part of a split month is rounded to cents on its own and the
 plan charge is their sum. The parts are computed in binary floating point,
 the way Meridian computes them, so half-cent cases round to the same cent.
-
-``daily_rate`` stays on calendar days: suspension credits use it.
 """
 
 from __future__ import annotations
