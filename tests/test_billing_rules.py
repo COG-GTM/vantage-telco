@@ -66,16 +66,22 @@ def test_harmonized_province_has_no_separate_provincial_line():
     assert provincial_tax(Decimal("100"), Decimal("10"), rates) == Decimal("0")
 
 
-def test_provincial_tax_is_assessed_before_the_loyalty_discount():
+def test_gst_excludes_and_pst_applies_loyalty_discount():
     rates = rates_for_province("BC")
     assert federal_tax(Decimal("100"), rates) == Decimal("5")
-    assert provincial_tax(Decimal("100"), Decimal("10"), rates) == Decimal("7")
+    assert provincial_tax(Decimal("100"), Decimal("10"), rates) == Decimal("6.30")
 
 
 def test_quebec_uses_qst():
     rates = rates_for_province("QC")
     assert rates.provincial_label == "QST"
     assert provincial_tax(Decimal("1000"), Decimal("0"), rates) == Decimal("99.750")
+    assert provincial_tax(Decimal("1000"), Decimal("100"), rates) == Decimal("89.775")
+
+
+def test_provincial_tax_base_cannot_be_negative():
+    rates = rates_for_province("BC")
+    assert provincial_tax(Decimal("100"), Decimal("110"), rates) == Decimal("0")
 
 
 def test_invoice_carries_province_and_tax_lines():
